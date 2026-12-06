@@ -1,5 +1,6 @@
 /* =========================================================
    JKM Adventure — game.js
+   JKM Game Studio · versi 1.1
    Semua grafis (sprite pixel art), level, dan audio dibuat dari kode,
    jadi tidak ada file aset yang bisa hilang.
    Daftar isi:
@@ -44,7 +45,7 @@
      blocks : [kolom, baris, lebar, tinggi]
      spikes : [kolom, panjang]    -> duri di atas tanah
      slimes : [kolom]             -> musuh jalan
-     bats   : [kolom, baris]      -> musuh terbang
+     bats   : [kolom, baris]      -> musuh terbang (baris 2 = menjaga rute platform)
      coinRows: [kolom, baris, jumlah]
      arcs   : [kolom, baris, jumlah] -> koin berbentuk busur di atas jurang
      flag   : kolom bendera tujuan                                           */
@@ -52,30 +53,30 @@
     { name: 'Padang Hijau', cols: 110, theme: 0, music: 'l1', slimeSpeed: 35, flag: 106,
       ground: [[0, 30], [33, 58], [61, 84], [87, 110]],
       plats: [[8, 6, 4], [36, 6, 5], [43, 4, 3], [66, 6, 4], [72, 4, 3], [92, 6, 5]],
-      blocks: [[18, 8, 1, 1], [70, 7, 1, 2]],
-      spikes: [[24, 1], [50, 2], [76, 1]],
+      blocks: [[16, 8, 1, 1], [64, 7, 1, 2]],
+      spikes: [[23, 1], [50, 2], [76, 1]],
       slimes: [13, 27, 40, 54, 64, 80, 90, 100],
       bats: [],
-      coinRows: [[2, 8, 5], [8, 5, 4], [14, 8, 3], [36, 5, 5], [43, 3, 3], [46, 8, 4], [66, 5, 4], [72, 3, 3], [92, 5, 5], [100, 8, 4]],
+      coinRows: [[2, 8, 5], [8, 5, 4], [11, 8, 3], [36, 5, 5], [43, 3, 3], [46, 8, 4], [66, 5, 4], [72, 3, 3], [92, 5, 5], [100, 8, 4]],
       arcs: [[30, 7, 3], [58, 7, 3], [84, 7, 3]] },
 
     { name: 'Gurun Senja', cols: 140, theme: 1, music: 'l2', slimeSpeed: 45, flag: 136,
       ground: [[0, 24], [28, 50], [53, 70], [74, 96], [99, 118], [122, 140]],
       plats: [[6, 6, 4], [30, 6, 3], [34, 4, 4], [56, 6, 4], [60, 4, 3], [78, 6, 4], [84, 4, 4], [102, 6, 5], [110, 4, 3], [125, 6, 4]],
-      blocks: [[20, 8, 1, 1], [44, 7, 1, 2], [88, 7, 1, 2], [114, 8, 2, 1]],
-      spikes: [[16, 2], [40, 3], [46, 1], [64, 2], [82, 2], [90, 1], [108, 2], [130, 3]],
-      slimes: [12, 36, 42, 58, 66, 80, 94, 104, 126, 134],
-      bats: [[8, 3], [32, 3], [56, 3], [76, 3], [104, 3], [126, 3]],
+      blocks: [[10, 8, 1, 1], [43, 7, 1, 2], [86, 7, 1, 2]],
+      spikes: [[16, 2], [32, 3], [58, 2], [78, 2], [108, 2], [130, 3]],
+      slimes: [40, 62, 82, 94, 134],
+      bats: [[7, 2], [35, 2], [61, 2], [85, 2], [111, 2], [126, 2]],
       coinRows: [[3, 8, 4], [6, 5, 4], [30, 5, 3], [34, 3, 4], [47, 8, 2], [56, 5, 4], [60, 3, 3], [78, 5, 4], [84, 3, 4], [92, 8, 3], [102, 5, 5], [110, 3, 3], [125, 5, 4]],
       arcs: [[24, 7, 4], [50, 7, 3], [70, 7, 4], [96, 7, 3], [118, 7, 4]] },
 
     { name: 'Gua Malam', cols: 170, theme: 2, music: 'l3', slimeSpeed: 55, flag: 166,
       ground: [[0, 20], [24, 42], [45, 62], [66, 80], [84, 100], [103, 120], [124, 138], [141, 156], [159, 170]],
       plats: [[4, 6, 3], [26, 6, 3], [30, 4, 3], [47, 6, 3], [51, 4, 4], [68, 6, 3], [72, 4, 3], [86, 6, 4], [92, 4, 3], [105, 6, 3], [110, 4, 4], [126, 6, 3], [131, 4, 3], [143, 6, 4], [148, 4, 3]],
-      blocks: [[8, 7, 1, 2], [28, 8, 1, 1], [40, 8, 1, 1], [56, 7, 1, 2], [78, 8, 1, 1], [94, 7, 1, 2], [116, 8, 2, 1], [136, 7, 1, 2], [152, 8, 1, 1]],
-      spikes: [[14, 2], [34, 2], [38, 1], [54, 2], [58, 1], [72, 2], [76, 1], [90, 2], [96, 2], [108, 2], [114, 1], [130, 2], [134, 1], [146, 2], [150, 2], [162, 2]],
-      slimes: [6, 17, 27, 36, 48, 60, 70, 88, 98, 106, 118, 128, 145, 154, 164],
-      bats: [[12, 3], [30, 3], [50, 3], [70, 3], [90, 3], [112, 3], [128, 3], [148, 3], [162, 3]],
+      blocks: [[6, 7, 1, 2], [93, 7, 1, 2], [130, 7, 1, 2]],
+      spikes: [[12, 2], [30, 2], [50, 2], [71, 2], [107, 2], [147, 2], [164, 1]],
+      slimes: [16, 39, 58, 116],
+      bats: [[5, 2], [31, 2], [52, 2], [73, 2], [93, 2], [111, 2], [132, 2], [149, 2]],
       coinRows: [[2, 8, 3], [4, 5, 3], [26, 5, 3], [30, 3, 3], [47, 5, 3], [51, 3, 4], [68, 5, 3], [72, 3, 3], [86, 5, 4], [92, 3, 3], [105, 5, 3], [110, 3, 4], [126, 5, 3], [131, 3, 3], [143, 5, 4], [148, 3, 3], [160, 8, 2]],
       arcs: [[20, 7, 4], [42, 7, 3], [62, 7, 4], [80, 7, 4], [100, 7, 3], [120, 7, 4], [138, 7, 3], [156, 7, 3]] }
   ];
@@ -99,6 +100,22 @@
     jump: [
       '...hhhhh....', '..hhhhhhh...', '..hhhhhhhhh.', '..ssssssss..', '..ssksskss..', '..ssssssss..',
       '...ssssss...', 's.bbbbbbbb.s', 's.bbbbbbbb.s', '.sbbbbbbbbs.', '..bbbbbbbb..', '..pppppppp..',
+      '..pppppppp..', '..pp.....pp.', '.pp.......pp', '.yy.......yy'],
+    run1: [
+      '...hhhhh....', '..hhhhhhh...', '..hhhhhhhhh.', '..ssssssss..', '..ssksskss..', '..ssssssss..',
+      '...ssssss...', '..bbbbbbbb..', '.sbbbbbbbbs.', '.sbbbbbbbbs.', '..bbbbbbbb..', '..pppppppp..',
+      '..pppppppp..', '.ppp....pp..', 'ppp......pp.', 'yyy......yy.'],
+    run2: [
+      '...hhhhh....', '..hhhhhhh...', '..hhhhhhhhh.', '..ssssssss..', '..ssksskss..', '..ssssssss..',
+      '...ssssss...', '..bbbbbbbb..', '.sbbbbbbbbs.', '.sbbbbbbbbs.', '..bbbbbbbb..', '..pppppppp..',
+      '..pppppppp..', '..pp....ppp.', '.pp......ppp', '.yy......yyy'],
+    fall: [
+      '...hhhhh....', '..hhhhhhh...', '..hhhhhhhhh.', '..ssssssss..', '..ssksskss..', '..ssssssss..',
+      '...ssssss...', 's.bbbbbbbb.s', 's.bbbbbbbb.s', '.sbbbbbbbbs.', '..bbbbbbbb..', '..pppppppp..',
+      '..pppppppp..', '...pp..pp...', '...pp..pp...', '..yy....yy..'],
+    hurt: [
+      '...hhhhh....', '..hhhhhhh...', '..hhhhhhhhh.', '..ssssssss..', '..sskkkkss..', '..ssssssss..',
+      '...sskkss...', 's.bbbbbbbb.s', 's.bbbbbbbb.s', '.sbbbbbbbbs.', '..bbbbbbbb..', '..pppppppp..',
       '..pppppppp..', '..pp.....pp.', '.pp.......pp', '.yy.......yy']
   };
 
@@ -276,14 +293,14 @@
   const save = loadJSON('jkm_save', { unlocked: 0, best: [0, 0, 0] });
   let lv = null;            // level yang sedang aktif
   let curLevel = 0;
-  let W = 480, camX = 0, tNow = 0;
+  let W = 480, camX = 0, camLook = 0, tNow = 0;
   let state = 'menu';       // menu | play | pause | win | over
   let score = 0, baseScore = 0, lives = START_LIVES, coinsGot = 0;
   const tiles = {};
   let skyCv = null, farCv = null, midCv = null, sunCv = null, cloudCv = null, stars = [];
 
   const p = { x: 0, y: 0, w: 16, h: 28, vx: 0, vy: 0, prevBottom: 0, onGround: false, face: 1,
-              coyote: 0, buffer: 0, inv: 0, stun: 0, runT: 0, runDir: 0, hitX: false, hitY: 0 };
+              coyote: 0, buffer: 0, inv: 0, stun: 0, runT: 0, runDir: 0, landT: 0, hitX: false, hitY: 0 };
   const safe = { x: 0, y: 0, t: 0 };
   const inp = { left: false, right: false, jump: false, jumpPressed: false };
 
@@ -315,7 +332,9 @@
     s.bats.forEach((q, n) => enemies.push({ t: 1, w: 26, h: 16, x: q[0] * T, y: q[1] * T, dir: 1,
       sp: 50, s: 0, dead: 0, ph: n * 1.3, ox: q[0] * T, oy: q[1] * T, range: 72 }));
 
-    lv = { spec: s, cols: s.cols, grid: grid, coins: coins, enemies: enemies, coinsTotal: coins.length };
+    const pits = [];                         // jurang = celah antar tanah (digambar gelap agar jelas berbahaya)
+    for (let i = 0; i < s.ground.length - 1; i++) pits.push([s.ground[i][1] * T, s.ground[i + 1][0] * T]);
+    lv = { spec: s, cols: s.cols, grid: grid, coins: coins, enemies: enemies, coinsTotal: coins.length, pits: pits };
   }
 
   /* ================= 6. LATAR BELAKANG & TILE ================= */
@@ -514,7 +533,7 @@
 
   function resetPlayer() {
     p.x = 2 * T + 4; p.y = GROUND_ROW * T - p.h; p.vx = 0; p.vy = 0;
-    p.face = 1; p.onGround = false; p.coyote = 0; p.buffer = 0; p.inv = 0.8; p.stun = 0; p.runT = 0; p.runDir = 0;
+    p.face = 1; p.onGround = false; p.coyote = 0; p.buffer = 0; p.inv = 0.8; p.stun = 0; p.runT = 0; p.runDir = 0; p.landT = 0;
     safe.x = p.x; safe.y = p.y; safe.t = 0;
   }
 
@@ -550,14 +569,21 @@
     inp.jumpPressed = false;
     if (p.buffer > 0 && p.coyote > 0 && p.stun <= 0) {
       p.vy = -JUMP_V; p.buffer = 0; p.coyote = 0; p.onGround = false; SFX.jump();
+      burst(p.x + p.w / 2, p.y + p.h, '#e9e2d0', 3);          // debu saat lompat
     }
 
     p.vy += GRAV * dt * (p.vy < 0 && !inp.jump ? 2.2 : 1);   // lepas tombol = lompat lebih pendek
     if (p.vy > MAX_FALL) p.vy = MAX_FALL;
 
     p.prevBottom = p.y + p.h;
+    const vyBefore = p.vy;
     moveBody(p, dt);
     p.onGround = p.hitY === 1;
+    if (p.onGround && vyBefore > 280) {                      // mendarat dari ketinggian: gepeng + debu
+      p.landT = 0.12;
+      burst(p.x + p.w / 2, p.y + p.h, '#e9e2d0', 4);
+    }
+    if (p.landT > 0) p.landT -= dt;
     if (p.inv > 0) p.inv -= dt;
 
     // Catat posisi aman (tanah, bukan dekat duri) untuk respawn
@@ -589,7 +615,8 @@
         const nx = e.x + e.dir * e.sp * dt;
         const fc = Math.floor((e.dir > 0 ? nx + e.w : nx) / T);
         const feetR = Math.floor((e.y + e.h - 1) / T);
-        if (solid(fc, feetR) || tileAt(fc, feetR) === 3 || !solid(fc, feetR + 1)) e.dir = -e.dir; else e.x = nx;
+        const ahead = fc + e.dir * 3;          // menjaga jarak 3 kolom dari tepi jurang (adil bagi pemain)
+        if (solid(fc, feetR) || tileAt(fc, feetR) === 3 || !solid(fc, feetR + 1) || !solid(ahead, feetR + 1)) e.dir = -e.dir; else e.x = nx;
       } else {                                // kelelawar: terbang bolak-balik
         e.x += e.dir * e.sp * dt;
         if (e.x < e.ox - e.range) { e.x = e.ox - e.range; e.dir = 1; }
@@ -631,8 +658,10 @@
     updateCoins();
     updateFx(dt);
     if (p.x + p.w >= lv.spec.flag * T + 6) { winLevel(); return; }
-    const target = clamp(p.x + p.w / 2 - W * 0.4, 0, lv.cols * T - W);
-    camX += (target - camX) * Math.min(1, 8 * dt);
+    camLook += (p.face * 36 - camLook) * Math.min(1, 2.5 * dt);      // sedikit melihat ke arah hadap
+    const target = clamp(p.x + p.w / 2 - W * 0.4 + camLook, 0, lv.cols * T - W);
+    if (Math.abs(target - camX) > W) camX = target;                   // lompat jauh (respawn): langsung pindah
+    else camX += (target - camX) * Math.min(1, 5 * dt);
   }
 
   /* ================= 10. RENDER ================= */
@@ -645,13 +674,23 @@
     while (x < W) { ctx.drawImage(cv, Math.round(x), 0); x += LAYER_W; }
   }
 
+  // Pilih animasi sesuai kondisi karakter
+  function animKey() {
+    const sp = Math.abs(p.vx);
+    if (p.stun > 0) return 'hurt';
+    if (!p.onGround) return p.vy < 60 ? 'jump' : 'fall';
+    if (sp > 150) return (Math.floor(tNow * 14) % 2) ? 'run1' : 'run2';
+    if (sp > 25) return (Math.floor(tNow * 9) % 2) ? 'walk1' : 'walk2';
+    return 'idle';
+  }
+
   function drawPlayer(cx) {
-    if (p.inv > 0 && Math.floor(p.inv * 12) % 2 === 0) return;
-    let key = 'idle';
-    if (!p.onGround) key = 'jump';
-    else if (Math.abs(p.vx) > 25) key = (Math.floor(tNow * (p.runT > 0.5 ? 14 : 9)) % 2) ? 'walk1' : 'walk2';
-    const img = (p.face >= 0 ? SPR.player : SPR.playerL)[key];
-    ctx.drawImage(img, Math.round(p.x + p.w / 2 - 12 - cx), Math.round(p.y + p.h - 32));
+    if (p.inv > 0 && p.stun <= 0 && Math.floor(p.inv * 12) % 2 === 0) return;   // berkedip saat kebal
+    const img = (p.face >= 0 ? SPR.player : SPR.playerL)[animKey()];
+    let dw = 24, dh = 32;
+    if (p.landT > 0) { dw = 28; dh = 28; }                                        // mendarat: gepeng
+    else if (!p.onGround && p.vy < -200) { dw = 22; dh = 34; }                    // lepas landas: memanjang
+    ctx.drawImage(img, Math.round(p.x + p.w / 2 - dw / 2 - cx), Math.round(p.y + p.h - dh), dw, dh);
   }
 
   function drawEnemy(e, cx) {
@@ -699,6 +738,16 @@
     for (let i = 0; i < 5; i++) ctx.drawImage(cloudCv, Math.round(mod(i * 190 - cx * 0.12 - tNow * 6, W + 160) - 80), 24 + ((i * 37) % 70));
     drawLayer(farCv, cx * 0.2);
     drawLayer(midCv, cx * 0.45);
+
+    // Jurang: gelap pekat
+    for (let i = 0; i < lv.pits.length; i++) {
+      const x0 = lv.pits[i][0] - cx, x1 = lv.pits[i][1] - cx;
+      if (x1 < 0 || x0 > W) continue;
+      ctx.fillStyle = '#0b0a1f';
+      ctx.fillRect(x0, GROUND_ROW * T, x1 - x0, H - GROUND_ROW * T);
+      ctx.fillStyle = '#1d1a3d';
+      ctx.fillRect(x0, GROUND_ROW * T, x1 - x0, 3);
+    }
 
     // Tile
     const c0 = Math.max(0, Math.floor(cx / T)), c1 = Math.min(lv.cols - 1, Math.floor((cx + W) / T));
@@ -801,7 +850,9 @@
       $('lvBest' + i).textContent = !open ? 'Terkunci' : (save.best[i] > 0 ? 'Rekor ' + save.best[i] : 'Belum dimainkan');
     }
   }
-  function goSettings() {
+  let settingsFrom = 'menu';
+  function goSettings(from) {
+    settingsFrom = from || 'menu';
     el.volMusic.value = Math.round(cfg.music * 100);
     el.volSfx.value = Math.round(cfg.sfx * 100);
     el.btnMute.textContent = cfg.mute ? 'Mati' : 'Hidup';
@@ -816,6 +867,7 @@
     score = base; baseScore = base; lives = START_LIVES; coinsGot = 0;
     resetPlayer();
     clearFx();
+    camLook = 0;
     camX = clamp(p.x - W * 0.4, 0, lv.cols * T - W);
     releaseAll();
     el.hudLevel.textContent = 'Level ' + (i + 1) + ' · ' + LEVELS[i].name;
@@ -901,7 +953,9 @@
   const ACTIONS = {
     play: goLevels,
     level: b => startLevel(+b.dataset.level, 0),
-    settings: goSettings,
+    settings: () => goSettings('menu'),
+    pausesettings: () => goSettings('pause'),
+    back: () => showScreen(settingsFrom === 'pause' ? 'pause' : 'menu'),
     about: () => showScreen('about'),
     menu: goMenu,
     pause: pauseGame,
@@ -966,7 +1020,7 @@
     window.JKM_API = {
       p: p, inp: inp, tileAt: tileAt, solid: solid, support: support, touchingSpike: touchingSpike,
       get lv() { return lv; }, get state() { return state; }, get lives() { return lives; }, get score() { return score; },
-      get coinsGot() { return coinsGot; }, startLevel: startLevel, update: update, T: T
+      get coinsGot() { return coinsGot; }, startLevel: startLevel, update: update, animKey: animKey, T: T
     };
   }
 })();
