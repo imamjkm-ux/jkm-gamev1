@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#14122e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>JKM Adventure</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- Kanvas permainan -->
+    <canvas id="game"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="chip" id="hudLevel">Level 1</div>
+      <div class="chip"><i class="coin-ico"></i><b id="hudCoins">0/0</b></div>
+      <div class="chip">Skor <b id="hudScore">0</b></div>
+      <div class="chip hearts" aria-label="Nyawa">
+        <span class="heart" id="h0">♥</span><span class="heart" id="h1">♥</span><span class="heart" id="h2">♥</span><span class="heart hidden" id="h3">♥</span>
+      </div>
+      <div class="chip shield-chip hidden" id="hudShield">Perisai</div>
+      <div class="spacer"></div>
+      <button class="hud-btn" id="btnPause" data-act="pause" aria-label="Jeda">II</button>
+    </div>
+
+    <!-- Tombol kontrol layar -->
+    <div id="controls" class="hidden">
+      <div class="pad">
+        <button class="ctl" id="btnLeft" aria-label="Kiri">◀</button>
+        <button class="ctl" id="btnRight" aria-label="Kanan">▶</button>
+      </div>
+      <div class="pad">
+        <button class="ctl ctl-jump" id="btnJump" aria-label="Lompat">▲</button>
+      </div>
+    </div>
+
+    <!-- MENU UTAMA -->
+    <section id="menu" class="screen active">
+      <div class="cur-bar" aria-label="Mata uang">
+        <div class="chip"><i class="coin-ico"></i><b id="menuGold">0</b></div>
+        <div class="chip"><i class="dia-ico"></i><b id="menuDia">0</b></div>
+      </div>
+      <div class="logo">
+        <span class="logo-top">JKM</span>
+        <span class="logo-sub">ADVENTURE</span>
+      </div>
+      <div class="menu-grid">
+        <button class="btn btn-primary" data-act="play">Play</button>
+        <button class="btn btn-primary" data-act="cont">Continue</button>
+        <button class="btn" data-act="shop">Shop</button>
+        <button class="btn" data-act="character">Character</button>
+        <button class="btn" data-act="settings">Settings</button>
+        <button class="btn" data-act="about">About</button>
+      </div>
+      <p class="ver">JKM Game Studio · v1.2</p>
+    </section>
+
+    <!-- PILIH LEVEL -->
+    <section id="levels" class="screen shade">
+      <h2>Pilih Level</h2>
+      <div class="level-grid">
+        <button class="lvl" id="lv0" data-act="level" data-level="0"><b>1</b><span>Padang Hijau</span><em id="lvBest0">Belum dimainkan</em></button>
+        <button class="lvl" id="lv1" data-act="level" data-level="1"><b>2</b><span>Gurun Senja</span><em id="lvBest1">Terkunci</em></button>
+        <button class="lvl" id="lv2" data-act="level" data-level="2"><b>3</b><span>Gua Malam</span><em id="lvBest2">Terkunci</em></button>
+      </div>
+      <button class="btn" data-act="menu">Kembali</button>
+    </section>
+
+    <!-- PENGATURAN -->
+    <section id="settings" class="screen shade">
+      <div class="panel">
+        <h2>Pengaturan</h2>
+        <div class="row"><label for="volMusic">Musik</label><input type="range" id="volMusic" min="0" max="100" step="5" value="70"></div>
+        <div class="row"><label for="volSfx">Efek suara</label><input type="range" id="volSfx" min="0" max="100" step="5" value="80"></div>
+        <div class="row"><span>Suara</span><button class="btn small" id="btnMute" data-act="mute">Hidup</button></div>
+        <div class="row">
+          <button class="btn small" data-act="full">Layar Penuh</button>
+          <button class="btn small danger" id="btnReset" data-act="reset">Hapus Progres</button>
+        </div>
+        <button class="btn" data-act="back">Kembali</button>
+      </div>
+    </section>
+
+    <!-- TENTANG -->
+    <section id="about" class="screen shade">
+      <div class="panel">
+        <h2>Tentang Game</h2>
+        <p>JKM Adventure — platformer 2D pixel art. Kumpulkan koin, injak musuh dari atas, hindari duri dan jurang, lalu capai bendera di ujung level.</p>
+        <p>Kumpulkan Gold dan Diamond untuk membeli skin, efek, pet, dan item di Toko.</p>
+        <p><b>Kontrol:</b> ◀ ▶ untuk berjalan (tahan lebih lama untuk berlari), ▲ untuk melompat (tahan untuk lompat lebih tinggi).</p>
+        <p class="small-note">Developer: JKM Game Studio · HTML5 Canvas &amp; JavaScript murni · Versi 1.2</p>
+        <button class="btn" data-act="menu">Kembali</button>
+      </div>
+    </section>
+
+    <!-- TOKO -->
+    <section id="shop" class="screen shade top">
+      <div class="wrap">
+        <div class="bar">
+          <button class="btn small" data-act="home">‹ Kembali</button>
+          <h2>Toko</h2>
+          <div class="cur">
+            <div class="chip"><i class="coin-ico"></i><b id="shopGold">0</b></div>
+            <div class="chip"><i class="dia-ico"></i><b id="shopDia">0</b></div>
+          </div>
+        </div>
+        <div class="tabs">
+          <button class="tab on" data-act="tab" data-tab="skin">Skin</button>
+          <button class="tab" data-act="tab" data-tab="fx">Efek</button>
+          <button class="tab" data-act="tab" data-tab="pet">Pet</button>
+          <button class="tab" data-act="tab" data-tab="item">Item</button>
+        </div>
+        <div class="shop-list" id="shopList"></div>
+      </div>
+    </section>
+
+    <!-- KARAKTER -->
+    <section id="character" class="screen shade top">
+      <div class="wrap">
+        <div class="bar">
+          <button class="btn small" data-act="home">‹ Kembali</button>
+          <h2>Karakter</h2>
+          <div class="cur">
+            <div class="chip"><i class="coin-ico"></i><b id="chrGold">0</b></div>
+            <div class="chip"><i class="dia-ico"></i><b id="chrDia">0</b></div>
+          </div>
+        </div>
+        <div class="char-body">
+          <canvas id="chrPrev" width="160" height="160"></canvas>
+          <div class="sel">
+            <div class="srow"><span class="slabel">Skin</span><button class="sbtn" data-act="cyc" data-cat="skin" data-dir="-1">◀</button><b id="selSkin">-</b><button class="sbtn" data-act="cyc" data-cat="skin" data-dir="1">▶</button></div>
+            <div class="srow"><span class="slabel">Efek</span><button class="sbtn" data-act="cyc" data-cat="fx" data-dir="-1">◀</button><b id="selFx">-</b><button class="sbtn" data-act="cyc" data-cat="fx" data-dir="1">▶</button></div>
+            <div class="srow"><span class="slabel">Pet</span><button class="sbtn" data-act="cyc" data-cat="pet" data-dir="-1">◀</button><b id="selPet">-</b><button class="sbtn" data-act="cyc" data-cat="pet" data-dir="1">▶</button></div>
+            <button class="btn small" data-act="shop">Ke Toko</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- JEDA -->
+    <section id="pause" class="screen dim">
+      <h2>Permainan Dijeda</h2>
+      <div class="stack">
+        <button class="btn btn-primary" data-act="resume">Resume</button>
+        <button class="btn" data-act="restart">Restart</button>
+        <button class="btn" data-act="pausesettings">Settings</button>
+        <button class="btn" data-act="menu">Menu Utama</button>
+      </div>
+    </section>
+
+    <!-- MENANG -->
+    <section id="win" class="screen dim">
+      <h2 id="winTitle">Level Selesai!</h2>
+      <p class="stats" id="winStats"></p>
+      <p class="reward" id="winReward"></p>
+      <div class="stack">
+        <button class="btn btn-primary" id="btnNext" data-act="next">Level Berikutnya</button>
+        <button class="btn" data-act="restart">Ulangi Level</button>
+        <button class="btn" data-act="menu">Menu Utama</button>
+      </div>
+    </section>
+
+    <!-- KALAH -->
+    <section id="over" class="screen dim">
+      <h2 class="bad">Game Over</h2>
+      <p class="stats" id="overStats"></p>
+      <p class="reward" id="overReward"></p>
+      <div class="stack">
+        <button class="btn btn-primary" data-act="restart">Retry</button>
+        <button class="btn" data-act="menu">Menu Utama</button>
+      </div>
+    </section>
+
+    <div id="toast" role="status"></div>
+
+    <!-- Peringatan jika HP masih tegak -->
+    <div id="rotate">
+      <div class="rot-ico">⟳</div>
+      <p>Putar HP ke posisi landscape</p>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
