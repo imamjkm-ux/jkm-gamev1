@@ -1,0 +1,17 @@
+{
+  "background_color": "#10141f",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "JKM Adventure",
+  "orientation": "landscape",
+  "scope": "/jkm-gamev1/",
+  "short_name": "JKM Adventure",
+  "start_url": "/jkm-gamev1/",
+  "theme_color": "#14122e",
+  "id": "jkm-adventure",
+  "description": "Game petualangan sandbox dari JKM. Jelajahi dunia, kumpulkan koin, selesaikan tantangan, dan kalahkan boss!",
+  "lang": "id",
+  "categories": [
+    "games"
+  ]
+}
