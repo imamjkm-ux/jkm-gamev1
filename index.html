@@ -28,6 +28,12 @@
       <button class="hud-btn" id="btnPause" data-act="pause" aria-label="Jeda">II</button>
     </div>
 
+    <!-- Bar HP boss -->
+    <div id="bossBar" class="hidden">
+      <span id="bossName">Boss</span>
+      <div class="bbar"><i id="bossFill"></i></div>
+    </div>
+
     <!-- Tombol kontrol layar -->
     <div id="controls" class="hidden">
       <div class="pad">
@@ -50,25 +56,45 @@
         <span class="logo-sub">ADVENTURE</span>
       </div>
       <div class="menu-grid">
-        <button class="btn btn-primary" data-act="play">Play</button>
-        <button class="btn btn-primary" data-act="cont">Continue</button>
+        <button class="btn btn-primary wide" data-act="play">Play</button>
+        <button class="btn" data-act="cont">Continue</button>
+        <button class="btn" data-act="worlds">World</button>
         <button class="btn" data-act="shop">Shop</button>
         <button class="btn" data-act="character">Character</button>
         <button class="btn" data-act="settings">Settings</button>
         <button class="btn" data-act="about">About</button>
       </div>
-      <p class="ver">JKM Game Studio · v1.2</p>
+      <p class="ver">JKM Game Studio · v1.3</p>
     </section>
 
     <!-- PILIH LEVEL -->
-    <section id="levels" class="screen shade">
-      <h2>Pilih Level</h2>
-      <div class="level-grid">
-        <button class="lvl" id="lv0" data-act="level" data-level="0"><b>1</b><span>Padang Hijau</span><em id="lvBest0">Belum dimainkan</em></button>
-        <button class="lvl" id="lv1" data-act="level" data-level="1"><b>2</b><span>Gurun Senja</span><em id="lvBest1">Terkunci</em></button>
-        <button class="lvl" id="lv2" data-act="level" data-level="2"><b>3</b><span>Gua Malam</span><em id="lvBest2">Terkunci</em></button>
+    <section id="worlds" class="screen shade">
+      <h2>Pilih Dunia</h2>
+      <div class="prog"><span id="worldProg">Level 0/30 · Bintang 0/90 · Boss 0/5</span><div class="pbar"><i id="worldBar"></i></div></div>
+      <div class="world-grid">
+        <button class="wcard" id="wd0" data-act="world" data-world="0"><b>1</b><span id="wdName0">Green Forest</span><em id="wdInfo0">-</em></button>
+        <button class="wcard" id="wd1" data-act="world" data-world="1"><b>2</b><span id="wdName1">Dark Cave</span><em id="wdInfo1">-</em></button>
+        <button class="wcard" id="wd2" data-act="world" data-world="2"><b>3</b><span id="wdName2">Snow Mountain</span><em id="wdInfo2">-</em></button>
+        <button class="wcard" id="wd3" data-act="world" data-world="3"><b>4</b><span id="wdName3">Desert Kingdom</span><em id="wdInfo3">-</em></button>
+        <button class="wcard" id="wd4" data-act="world" data-world="4"><b>5</b><span id="wdName4">Ancient Castle</span><em id="wdInfo4">-</em></button>
       </div>
-      <button class="btn" data-act="menu">Kembali</button>
+      <button class="btn" data-act="home">Kembali</button>
+    </section>
+
+    <section id="levels" class="screen shade">
+      <h2 id="lvTitle">Green Forest</h2>
+      <div class="level-grid">
+        <button class="lvl" id="lv0" data-act="level" data-level="0"><b id="lvNum0">1</b><span id="lvName0">-</span><em id="lvInfo0">-</em></button>
+        <button class="lvl" id="lv1" data-act="level" data-level="1"><b id="lvNum1">2</b><span id="lvName1">-</span><em id="lvInfo1">-</em></button>
+        <button class="lvl" id="lv2" data-act="level" data-level="2"><b id="lvNum2">3</b><span id="lvName2">-</span><em id="lvInfo2">-</em></button>
+        <button class="lvl" id="lv3" data-act="level" data-level="3"><b id="lvNum3">4</b><span id="lvName3">-</span><em id="lvInfo3">-</em></button>
+        <button class="lvl" id="lv4" data-act="level" data-level="4"><b id="lvNum4">5</b><span id="lvName4">-</span><em id="lvInfo4">-</em></button>
+        <button class="lvl" id="lv5" data-act="level" data-level="5"><b id="lvNum5">6</b><span id="lvName5">-</span><em id="lvInfo5">-</em></button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" data-act="hubw">Jelajahi Dunia</button>
+        <button class="btn" data-act="worlds">Kembali</button>
+      </div>
     </section>
 
     <!-- PENGATURAN -->
@@ -90,10 +116,10 @@
     <section id="about" class="screen shade">
       <div class="panel">
         <h2>Tentang Game</h2>
-        <p>JKM Adventure — platformer 2D pixel art. Kumpulkan koin, injak musuh dari atas, hindari duri dan jurang, lalu capai bendera di ujung level.</p>
+        <p>JKM Adventure — platformer 2D pixel art. Selesaikan 30 level di 5 dunia dan kalahkan boss tiap dunia. Kumpulkan koin, injak musuh dari atas, hindari duri dan jurang, lalu capai bendera di ujung level.</p>
         <p>Kumpulkan Gold dan Diamond untuk membeli skin, efek, pet, dan item di Toko.</p>
         <p><b>Kontrol:</b> ◀ ▶ untuk berjalan (tahan lebih lama untuk berlari), ▲ untuk melompat (tahan untuk lompat lebih tinggi).</p>
-        <p class="small-note">Developer: JKM Game Studio · HTML5 Canvas &amp; JavaScript murni · Versi 1.2</p>
+        <p class="small-note">Developer: JKM Game Studio · HTML5 Canvas &amp; JavaScript murni · Versi 1.3</p>
         <button class="btn" data-act="menu">Kembali</button>
       </div>
     </section>
@@ -156,22 +182,27 @@
     <!-- MENANG -->
     <section id="win" class="screen dim">
       <h2 id="winTitle">Level Selesai!</h2>
+      <div class="stars-big" id="winStars">★☆☆</div>
       <p class="stats" id="winStats"></p>
       <p class="reward" id="winReward"></p>
-      <div class="stack">
+      <div class="menu-grid">
         <button class="btn btn-primary" id="btnNext" data-act="next">Level Berikutnya</button>
         <button class="btn" data-act="restart">Ulangi Level</button>
-        <button class="btn" data-act="menu">Menu Utama</button>
+        <button class="btn" data-act="levels">Daftar Level</button>
+        <button class="btn" data-act="hub">Ke Dunia</button>
+        <button class="btn wide" data-act="menu">Menu Utama</button>
       </div>
     </section>
 
     <!-- KALAH -->
     <section id="over" class="screen dim">
-      <h2 class="bad">Game Over</h2>
+      <h2 class="bad">Level Gagal</h2>
       <p class="stats" id="overStats"></p>
       <p class="reward" id="overReward"></p>
-      <div class="stack">
+      <div class="menu-grid">
         <button class="btn btn-primary" data-act="restart">Retry</button>
+        <button class="btn" data-act="levels">Daftar Level</button>
+        <button class="btn" data-act="hub">Ke Dunia</button>
         <button class="btn" data-act="menu">Menu Utama</button>
       </div>
     </section>

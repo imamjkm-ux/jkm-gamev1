@@ -1,6 +1,6 @@
 /* =========================================================
    JKM Adventure — game.js
-   JKM Game Studio · versi 1.2 (Tahap A: ekonomi, toko, karakter)
+   JKM Game Studio · versi 1.3 (Level System 5 dunia x 6 level + Boss Battle)
    Semua grafis (sprite pixel art), level, dan audio dibuat dari kode,
    jadi tidak ada file aset yang bisa hilang.
    Daftar isi:
@@ -28,58 +28,189 @@
   const mod = (a, n) => ((a % n) + n) % n;
   const $ = id => document.getElementById(id);
 
-  /* ================= 2. DATA LEVEL ================= */
-  // Tema warna per level
+  /* ================= 2. DUNIA, TEMA, LEVEL & BOSS ================= */
+  // Urutan tema = urutan dunia
   const THEMES = [
-    { sky: ['#4db8ff', '#dff4ff'], far: '#9cc3ea', mid: '#6fcf7f', cloud: '#ffffff', sun: '#fff1a0', stars: false, deco: 0,
+    /* 0 Green Forest */ { sky: ['#4db8ff', '#dff4ff'], far: '#9cc3ea', mid: '#6fcf7f', cloud: '#ffffff', sun: '#fff1a0', stars: false, deco: 0,
       grass: '#46b04a', grassHi: '#86e36a', dirt: '#8a5a2e', dirtDk: '#6b4222', brick: '#c9643c', brickHi: '#e98e63', mortar: '#7d3b22' },
-    { sky: ['#ff7e5f', '#ffe9a6'], far: '#c85a8a', mid: '#e0a050', cloud: '#ffd6b8', sun: '#fff6d0', stars: false, deco: 1,
+    /* 1 Dark Cave */ { sky: ['#0a0a28', '#40336e'], far: '#2e2b6b', mid: '#1d5565', cloud: '#55509a', sun: '#e9e9ff', stars: true, deco: 2,
+      grass: '#2fa59a', grassHi: '#5fe0cf', dirt: '#3b3a6e', dirtDk: '#2a2950', brick: '#5a4fa8', brickHi: '#8a7fe0', mortar: '#2a2358' },
+    /* 2 Snow Mountain */ { sky: ['#8fc9f5', '#f2fbff'], far: '#b9d3ea', mid: '#e4f1fa', cloud: '#ffffff', sun: '#ffffff', stars: false, deco: 3,
+      grass: '#f4fbff', grassHi: '#ffffff', dirt: '#7b92ad', dirtDk: '#5f7692', brick: '#6c8ebf', brickHi: '#a3bfe6', mortar: '#3d5a80' },
+    /* 3 Desert Kingdom */ { sky: ['#ff7e5f', '#ffe9a6'], far: '#c85a8a', mid: '#e0a050', cloud: '#ffd6b8', sun: '#fff6d0', stars: false, deco: 1,
       grass: '#c9a43e', grassHi: '#efd46a', dirt: '#b0743a', dirtDk: '#8a5628', brick: '#8d5a97', brickHi: '#b985c4', mortar: '#4d2d55' },
-    { sky: ['#0a0a28', '#40336e'], far: '#2e2b6b', mid: '#1d5565', cloud: '#55509a', sun: '#e9e9ff', stars: true, deco: 2,
-      grass: '#2fa59a', grassHi: '#5fe0cf', dirt: '#3b3a6e', dirtDk: '#2a2950', brick: '#5a4fa8', brickHi: '#8a7fe0', mortar: '#2a2358' }
+    /* 4 Ancient Castle */ { sky: ['#240d1c', '#8a3f4e'], far: '#3b2035', mid: '#52304a', cloud: '#6e3b52', sun: '#ffb26b', stars: false, deco: 4,
+      grass: '#8b8d9c', grassHi: '#b3b6c6', dirt: '#4d4f60', dirtDk: '#383a49', brick: '#9094a8', brickHi: '#c3c7da', mortar: '#4a4e63' }
   ];
 
-  /* Format data (semua dalam satuan KOLOM / BARIS, 1 kolom = 24 px):
-     ground : [mulai, akhir)      -> tanah (jurang = celah di antaranya)
-     plats  : [kolom, baris, panjang]  -> platform: bisa ditembus dari bawah, dipijak dari atas
-     blocks : [kolom, baris, lebar, tinggi]
-     spikes : [kolom, panjang]    -> duri di atas tanah
-     slimes : [kolom]             -> musuh jalan
-     bats   : [kolom, baris]      -> musuh terbang (baris 2 = menjaga rute platform)
-     coinRows: [kolom, baris, jumlah]
-     arcs   : [kolom, baris, jumlah] -> koin berbentuk busur di atas jurang
-     flag   : kolom bendera tujuan                                           */
-  const LEVELS = [
-    { name: 'Padang Hijau', cols: 110, theme: 0, music: 'l1', slimeSpeed: 35, flag: 106,
-      ground: [[0, 30], [33, 58], [61, 84], [87, 110]],
-      plats: [[8, 6, 4], [36, 6, 5], [43, 4, 3], [66, 6, 4], [72, 4, 3], [92, 6, 5]],
-      blocks: [[16, 8, 1, 1], [64, 7, 1, 2]],
-      spikes: [[23, 1], [50, 2], [76, 1]],
-      slimes: [13, 27, 40, 54, 64, 80, 90, 100],
-      bats: [],
-      coinRows: [[2, 8, 5], [8, 5, 4], [11, 8, 3], [36, 5, 5], [43, 3, 3], [46, 8, 4], [66, 5, 4], [72, 3, 3], [92, 5, 5], [100, 8, 4]],
-      arcs: [[30, 7, 3], [58, 7, 3], [84, 7, 3]] },
-
-    { name: 'Gurun Senja', cols: 140, theme: 1, music: 'l2', slimeSpeed: 45, flag: 136,
-      ground: [[0, 24], [28, 50], [53, 70], [74, 96], [99, 118], [122, 140]],
-      plats: [[6, 6, 4], [30, 6, 3], [34, 4, 4], [56, 6, 4], [60, 4, 3], [78, 6, 4], [84, 4, 4], [102, 6, 5], [110, 4, 3], [125, 6, 4]],
-      blocks: [[10, 8, 1, 1], [43, 7, 1, 2], [86, 7, 1, 2]],
-      spikes: [[16, 2], [32, 3], [58, 2], [78, 2], [108, 2], [130, 3]],
-      slimes: [40, 62, 82, 94, 134],
-      bats: [[7, 2], [35, 2], [61, 2], [85, 2], [111, 2], [126, 2]],
-      coinRows: [[3, 8, 4], [6, 5, 4], [30, 5, 3], [34, 3, 4], [47, 8, 2], [56, 5, 4], [60, 3, 3], [78, 5, 4], [84, 3, 4], [92, 8, 3], [102, 5, 5], [110, 3, 3], [125, 5, 4]],
-      arcs: [[24, 7, 4], [50, 7, 3], [70, 7, 4], [96, 7, 3], [118, 7, 4]] },
-
-    { name: 'Gua Malam', cols: 170, theme: 2, music: 'l3', slimeSpeed: 55, flag: 166,
-      ground: [[0, 20], [24, 42], [45, 62], [66, 80], [84, 100], [103, 120], [124, 138], [141, 156], [159, 170]],
-      plats: [[4, 6, 3], [26, 6, 3], [30, 4, 3], [47, 6, 3], [51, 4, 4], [68, 6, 3], [72, 4, 3], [86, 6, 4], [92, 4, 3], [105, 6, 3], [110, 4, 4], [126, 6, 3], [131, 4, 3], [143, 6, 4], [148, 4, 3]],
-      blocks: [[6, 7, 1, 2], [93, 7, 1, 2], [130, 7, 1, 2]],
-      spikes: [[12, 2], [30, 2], [50, 2], [71, 2], [107, 2], [147, 2], [164, 1]],
-      slimes: [16, 39, 58, 116],
-      bats: [[5, 2], [31, 2], [52, 2], [73, 2], [93, 2], [111, 2], [132, 2], [149, 2]],
-      coinRows: [[2, 8, 3], [4, 5, 3], [26, 5, 3], [30, 3, 3], [47, 5, 3], [51, 3, 4], [68, 5, 3], [72, 3, 3], [86, 5, 4], [92, 3, 3], [105, 5, 3], [110, 3, 4], [126, 5, 3], [131, 3, 3], [143, 5, 4], [148, 3, 3], [160, 8, 2]],
-      arcs: [[20, 7, 4], [42, 7, 3], [62, 7, 4], [80, 7, 4], [100, 7, 3], [120, 7, 4], [138, 7, 3], [156, 7, 3]] }
+  const LEVELS_PER_WORLD = 6;
+  const WORLDS = [
+    { id: 'forest', name: 'Green Forest', theme: 0, music: 'l1', speed: 35, ice: false, boss: 'guardian' },
+    { id: 'cave', name: 'Dark Cave', theme: 1, music: 'l3', speed: 42, ice: false, boss: 'golem' },
+    { id: 'snow', name: 'Snow Mountain', theme: 2, music: 'l4', speed: 40, ice: true, boss: 'frost' },
+    { id: 'desert', name: 'Desert Kingdom', theme: 3, music: 'l2', speed: 46, ice: false, boss: 'titan' },
+    { id: 'castle', name: 'Ancient Castle', theme: 4, music: 'l5', speed: 50, ice: false, boss: 'king' }
   ];
+
+  /* Level ditulis sebagai RESEP singkat; dikompilasi oleh compileLevel() menjadi peta.
+     Setiap token membawa tanah pengantar & penutup sendiri, jadi rintangan selalu adil
+     (jarak aman dari jurang, tidak ada jebakan lompat).
+       f<n>  tanah datar n kolom              g<n>  jurang n kolom (3-4)
+       s<n>  duri selebar n                   b<n>  blok setinggi n (1-2)
+       m<n>  n slime (jalan)                  j<n>  n musuh pelompat
+       c<n>  n musuh penyerbu (mengejar)      t<n>  n meriam (menembak api)
+       p<n>  jalur platform (1-3)             h<n>  tangga blok (1-2)
+       r<n>  jembatan platform melintasi jurang (n platform)
+       tanda ! di belakang p/r = ada kelelawar penjaga
+       bendera tujuan ditambahkan otomatis di akhir.                                   */
+  const LEVEL_DEFS = [
+    // ---- Dunia 1: Green Forest ----
+    ['Forest Beginning', 'f8 m1 g3 s1 g3 p1 m2 h'],
+    ['Wooden Bridge', 'f8 r2 m1 s1 r3 b1 p1 g3'],
+    ['Deep Forest', 'f6 m2 s2 g3 p2 m1 b2 g3 s1 p3'],
+    ['Hidden Cave', 'p2! g3 h m2 s2 r2 b1 g3 p3 m1'],
+    ['Forest Challenge', 'f6 s2 g3 m2 b2 r3 s1 p2! g3 m2 h2'],
+    ['Forest Boss', 'BOSS'],
+    // ---- Dunia 2: Dark Cave ----
+    ['Cave Entrance', 'f8 m2 g3 s1 j1 p1! g4 b1 m1'],
+    ['Dark Tunnel', 'f6 j1 s2 g4 m1 b2 p2 g3 j2 s1'],
+    ['Crystal Path', 'p3 g4 s2 j1 r2! m1 b1 g4 p2! h'],
+    ['Underground River', 'r2 f6 j1 r3! s1 b2 r2 m2 g4 p3'],
+    ['Dangerous Cave', 's2 j2 g4 b2 p2! r3! j1 s2 g4 m2 h2 p3!'],
+    ['Cave Boss', 'BOSS'],
+    // ---- Dunia 3: Snow Mountain (lantai es licin) ----
+    ['Snowy Trail', 'f8 m2 g3 c1 s1 p2 g4 b1 m1'],
+    ['Frozen Lake', 'r2 f6 c1 r3 s2 g3 m1 r2! c1'],
+    ['Ice Cliffs', 'p3 g4 c1 h2 s1 p2! g4 m2 b2 p3'],
+    ['Blizzard Pass', 'c2 s2 g4 m1 b2 p2! r3 c1 s2 g4 c1 h'],
+    ['Mountain Summit', 'h2 c1 g4 p3! s2 c2 r3! b2 g4 m2 p2 h2'],
+    ['Snow Boss', 'BOSS'],
+    // ---- Dunia 4: Desert Kingdom ----
+    ['Desert Gate', 'f8 j1 s2 g3 m2 b1 p1 g4 j1'],
+    ['Sand Dunes', 'h2 j1 s2 h j2 g4 b2 p2! r2 j1 s1'],
+    ['Oasis Ruins', 'p2 g4 j1 s2 r3 m1 h2 b1 p3! g4 j2'],
+    ['Scorpion Pass', 'j2 s2 g4 j1 b2 p2! j2 s2 r3! j1 g4 h2 s1'],
+    ['Pyramid Climb', 'h2 j1 p3 s2 h2 g4 j2 b2 p3! r3 s2 j1 h2 g4'],
+    ['Desert Boss', 'BOSS'],
+    // ---- Dunia 5: Ancient Castle (meriam & penyerbu) ----
+    ['Castle Gate', 'f8 m2 t1 g3 s2 c1 p2 g4 b2 t1'],
+    ['Great Hall', 't1 s1 c1 g4 b2 p2! t1 s2 r2 c1 h'],
+    ['Dungeon Run', 's2 t1 g4 c1 b2 m2 s2 r3! t1 g4 c2 p3'],
+    ['Tower Stairs', 'h2 t1 c1 h2 s2 g4 p3! t2 b2 g4 h2 c1 s2'],
+    ['Throne Approach', 'c2 t1 s2 g4 b2 r3! t1 c1 s2 g4 p3! t2 h2 s1 g4 c2'],
+    ['Castle Boss', 'BOSS']
+  ];
+
+  /* Format hasil kompilasi (satuan KOLOM / BARIS, 1 kolom = 24 px):
+     ground [mulai, akhir) | plats [kol, baris, panjang] (bisa ditembus dari bawah) | blocks [kol, baris, lebar, tinggi]
+     spikes [kol, panjang] | slimes/jumpers/chargers/turrets [kol] | bats [kol, baris]
+     coinRows [kol, baris, jumlah] | arcs [kol, baris, jumlah] | flag kolom bendera                                */
+  function compileLevel(name, rec, w, k) {
+    const W0 = WORLDS[w];
+    const s = { name: name, world: w, index: w * LEVELS_PER_WORLD + k, theme: W0.theme, music: W0.music, ice: W0.ice, slimeSpeed: W0.speed,
+      ground: [], plats: [], blocks: [], spikes: [], slimes: [], bats: [], jumpers: [], chargers: [], turrets: [],
+      coinRows: [], arcs: [], flag: 0, cols: 0, boss: null };
+    if (rec === 'BOSS') { s.boss = W0.boss; return s; }          // arena dibuat saat level dimuat (lebarnya mengikuti layar)
+    let x = 0, prevPit = true;
+    const gnd = len => {
+      const st = x, last = s.ground[s.ground.length - 1];
+      if (last && last[1] === x) last[1] = x + len; else s.ground.push([x, x + len]);
+      x += len; prevPit = false; return st;
+    };
+    const pit = n => {
+      if (prevPit) throw new Error('Resep "' + name + '": dua jurang berurutan');
+      const st = x; x += n; prevPit = true; return st;
+    };
+    ('f10 ' + rec + ' e').split(' ').forEach(tk => {
+      const m = /^([a-z])(\d*)(!?)$/.exec(tk);
+      if (!m) throw new Error('Resep "' + name + '": token salah "' + tk + '"');
+      const t = m[1], n = m[2] === '' ? 1 : +m[2], bat = m[3] === '!';
+      let g0;
+      switch (t) {
+        case 'f': g0 = gnd(n); if (n >= 10) s.coinRows.push([g0 + 3, 8, 3]); break;
+        case 'g': if (n < 3 || n > 4) throw new Error('Resep "' + name + '": lebar jurang 3-4'); g0 = pit(n); s.arcs.push([g0, 7, n]); break;
+        case 'r':                                             // jembatan: n platform (3 kolom) berjarak 2 kolom
+          g0 = pit(5 * n);
+          for (let i = 0; i < n; i++) { s.plats.push([g0 + 1 + 5 * i, 6, 3]); s.coinRows.push([g0 + 1 + 5 * i, 5, 3]); }
+          if (bat) s.bats.push([g0 + Math.floor(5 * n / 2), 2]);
+          break;
+        case 's': g0 = gnd(4 + n + 6); s.spikes.push([g0 + 4, n]); s.arcs.push([g0 + 3, 7, n + 2]); break;
+        case 'b': g0 = gnd(11); s.blocks.push([g0 + 4, 9 - n, 1, n]); s.arcs.push([g0 + 3, 7, 3]); break;
+        case 'm': case 'j': case 'c':
+          g0 = gnd(10 + 6 * (n - 1));
+          for (let i = 0; i < n; i++) (t === 'm' ? s.slimes : t === 'j' ? s.jumpers : s.chargers).push(g0 + 5 + 6 * i);
+          s.coinRows.push([g0 + 1, 8, 3]);
+          break;
+        case 't':
+          g0 = gnd(16 + 12 * (n - 1));
+          for (let i = 0; i < n; i++) s.turrets.push(g0 + 9 + 12 * i);
+          s.coinRows.push([g0 + 2, 8, 3]);
+          break;
+        case 'p':
+          if (n === 1) {
+            g0 = gnd(14); s.plats.push([g0 + 4, 6, 5]); s.coinRows.push([g0 + 4, 5, 5]);
+            if (bat) s.bats.push([g0 + 6, 2]);
+          } else if (n === 2) {
+            g0 = gnd(18); s.plats.push([g0 + 4, 6, 4], [g0 + 10, 4, 4]); s.coinRows.push([g0 + 4, 5, 4], [g0 + 10, 3, 4]);
+            if (bat) s.bats.push([g0 + 10, 2]);
+          } else {
+            g0 = gnd(22); s.plats.push([g0 + 3, 6, 3], [g0 + 8, 4, 3], [g0 + 13, 6, 3]);
+            s.coinRows.push([g0 + 3, 5, 3], [g0 + 8, 3, 3], [g0 + 13, 5, 3]);
+            if (bat) s.bats.push([g0 + 9, 2]);
+          }
+          break;
+        case 'h':
+          g0 = gnd(n >= 2 ? 14 : 12);
+          s.blocks.push([g0 + 4, 8, 1, 1], [g0 + 5, 7, 1, 2]);
+          s.coinRows.push([g0 + 4, 7, 1], [g0 + 5, 6, 1]);
+          if (n >= 2) { s.blocks.push([g0 + 6, 6, 1, 3]); s.coinRows.push([g0 + 6, 5, 1]); }
+          break;
+        case 'e': g0 = gnd(12); s.flag = g0 + 6; s.coinRows.push([g0 + 1, 8, 3]); break;
+        default: throw new Error('Resep "' + name + '": token tidak dikenal "' + tk + '"');
+      }
+    });
+    s.cols = x;
+    return s;
+  }
+  const LEVELS = LEVEL_DEFS.map((d, i) => compileLevel(d[0], d[1], Math.floor(i / LEVELS_PER_WORLD), i % LEVELS_PER_WORLD));
+
+  /* ---- Boss ---- */
+  // hp = nyawa boss; p2 = fase 2 dimulai saat HP <= p2
+  const BOSS_DEFS = {
+    guardian: { name: 'Forest Guardian', hp: 4, w: 48, h: 56, p2: 2 },
+    golem: { name: 'Shadow Golem', hp: 5, w: 52, h: 52, p2: 2 },
+    frost: { name: 'Frost Beast', hp: 6, w: 56, h: 36, p2: 3 },
+    titan: { name: 'Sand Titan', hp: 6, w: 56, h: 56, p2: 3 },
+    king: { name: 'Ancient King', hp: 8, w: 40, h: 60, p2: 4 }
+  };
+  // Hadiah kemenangan PERTAMA saja (indeks = dunia)
+  const BOSS_REWARDS = [
+    { gold: 120, diamond: 3, skin: 'rimba', items: { perisai: 1 } },
+    { gold: 160, diamond: 3, skin: 'kristal', items: { nyawa: 1 } },
+    { gold: 200, diamond: 4, skin: 'beku', items: { perisai: 2 } },
+    { gold: 260, diamond: 4, skin: 'gurun', items: { nyawa: 2 } },
+    { gold: 400, diamond: 6, skin: 'raja', items: { nyawa: 2, perisai: 2 } }
+  ];
+
+  /* ---- Dunia terbuka: tiap dunia punya peta jelajah ----
+     Karakter berjalan bebas, menemukan gerbang (portal) menuju tiap level, lorong dungeon
+     tempat boss, peti harta tersembunyi (di platform tinggi), dan gerbang ke wilayah berikutnya
+     yang baru terbuka setelah boss dikalahkan. Tekan LOMPAT di depan gerbang untuk masuk. */
+  const HUB_CHEST = w => ({ gold: 40 + 20 * w, diamond: 1 });
+  function hubSpec(w) {
+    const W0 = WORLDS[w], cols = 134;
+    const s = { name: W0.name + ' (Jelajah)', world: w, index: -1, theme: W0.theme, music: W0.music, ice: W0.ice, slimeSpeed: 0, hub: true,
+      ground: [[0, cols]], plats: [[20, 6, 3], [40, 6, 4], [45, 4, 4], [50, 2, 4], [60, 6, 3]], blocks: [[102, 0, 32, 2]],
+      spikes: [], slimes: [], bats: [], jumpers: [], chargers: [], turrets: [],
+      coinRows: [[6, 8, 3], [20, 5, 3], [36, 8, 3], [40, 5, 4], [45, 3, 4], [60, 5, 3], [75, 8, 3], [106, 8, 3], [124, 8, 3]],
+      arcs: [], flag: -1, cols: cols, boss: null, chest: { col: 52, row: 1 }, portals: [] };
+    [12, 28, 68, 82, 94].forEach((c, k) => s.portals.push({ kind: k === 3 ? 'cave' : 'door', col: c, level: w * LEVELS_PER_WORLD + k, label: k + 1 }));
+    s.portals.push({ kind: 'dungeon', col: 116, level: w * LEVELS_PER_WORLD + 5, label: 'B' });     // lokasi boss
+    s.portals.push({ kind: 'gate', col: 130, level: -1, label: '>' });                               // wilayah berikutnya
+    return s;
+  }
+  const HUBS = WORLDS.map((_, w) => hubSpec(w));
+  const hubCoinCount = sp => sp.coinRows.reduce((a, q) => a + q[2], 0) + sp.arcs.reduce((a, q) => a + q[2], 0);
 
   /* ================= 3. SPRITE PIXEL ART ================= */
   // Setiap huruf = satu piksel; '.' = transparan. Mudah diedit lewat Acode.
@@ -201,6 +332,31 @@
     const f = PET_DEFS[k].rows.map(r => mkSprite(r, PET_DEFS[k].pal, 2));
     SPR.pet[k] = { r: f, l: f.map(flipH) };
   });
+  // Musuh punya warna berbeda tiap dunia; jenis penyerbu punya bentuk bertanduk
+  const CHARGER_FRAMES = [
+    ['dd..........dd', '.dd.gggggg.dd.', '..gggggggggg..', '.ggwkggggwkgg.', '.gggggggggggg.',
+     'gggwwgwwgwwggg', 'gggggggggggggg', 'gggggggggggggg', 'dddddddddddddd', '.dd.dd..dd.dd.'],
+    ['..............', 'dd..........dd', '.dd.gggggg.dd.', '..gggggggggg..', '.ggwkggggwkgg.',
+     '.gggggggggggg.', 'gggwwgwwgwwggg', 'gggggggggggggg', 'gggggggggggggg', 'dddddddddddddd']
+  ];
+  const sp = (g, d, l) => ({ g: g, d: d, l: l, k: '#1b1b2f', w: '#ffffff' });
+  const bp = (v, d) => ({ v: v, d: d, r: '#e63946', w: '#ffffff' });
+  const ENEMY_PAL = [
+    { w: sp('#52b788', '#2d6a4f', '#b7e4c7'), j: sp('#f4a261', '#b5651d', '#ffd8a8'), c: sp('#d62828', '#6a040f', '#ff8a8a'), b: bp('#7b2cbf', '#3c096c') },
+    { w: sp('#8a63c9', '#4a2d7d', '#d9c8f5'), j: sp('#2dc9a5', '#127a63', '#a8f0de'), c: sp('#c1121f', '#6a040f', '#ff8a8a'), b: bp('#5a189a', '#240046') },
+    { w: sp('#8ecae6', '#3a7ca5', '#e0f4ff'), j: sp('#a8dadc', '#457b9d', '#f1faee'), c: sp('#6fa8d4', '#25496b', '#cfe8fa'), b: bp('#a2d2ff', '#5390d9') },
+    { w: sp('#e9c46a', '#b07d2b', '#fff0c0'), j: sp('#e76f51', '#9c2f1b', '#ffc9b9'), c: sp('#bc6c25', '#603808', '#e9b57a'), b: bp('#d4a373', '#9c6644') },
+    { w: sp('#8d99ae', '#4a5568', '#d0d6e2'), j: sp('#adb5bd', '#495057', '#e9ecef'), c: sp('#c1121f', '#590d22', '#ff8fa3'), b: bp('#e5383b', '#660708') }
+  ];
+  const ESET = {};
+  function enemySet(w) {
+    if (ESET[w]) return ESET[w];
+    const P = ENEMY_PAL[w];
+    const two = (rows, pal) => { const f = rows.map(r => mkSprite(r, pal, 2)); return { r: f, l: f.map(flipH) }; };
+    ESET[w] = { walk: two(SLIME_FRAMES, P.w), jump: two(SLIME_FRAMES, P.j), charge: two(CHARGER_FRAMES, P.c), bat: BAT_FRAMES.map(r => mkSprite(r, P.b, 2)) };
+    return ESET[w];
+  }
+
   // Ikon item toko
   SPR.iconLife = mkSprite(['.rr..rr.', 'rwrrrrrr', 'rrrrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rrrr..', '...rr...'], { r: '#ef476f', w: '#ffb3c1' }, 4);
   SPR.iconShield = mkSprite(['dddddddd', 'dsswsssd', 'dsswsssd', 'dssssssd', '.dssssd.', '..dssd..', '...dd...'], { d: '#1d7fa6', s: '#4cc9f0', w: '#ffffff' }, 4);
@@ -276,6 +432,10 @@
     buy: () => { sweep(784, 784, 0.08, 'square', 0.10); sweep(1175, 1175, 0.08, 'square', 0.10, 0.08); sweep(1568, 1568, 0.18, 'square', 0.10, 0.16); },
     no: () => sweep(220, 110, 0.18, 'square', 0.12),
     shield: () => sweep(500, 1400, 0.22, 'triangle', 0.14),
+    shot: () => sweep(700, 300, 0.12, 'square', 0.07),
+    slam: () => sweep(180, 40, 0.3, 'sawtooth', 0.16),
+    roar: () => { sweep(140, 60, 0.6, 'sawtooth', 0.14); sweep(90, 40, 0.7, 'square', 0.08, 0.1); },
+    bosshit: () => { sweep(320, 80, 0.18, 'square', 0.14); sweep(900, 500, 0.1, 'triangle', 0.1, 0.04); },
     jump: () => sweep(300, 640, 0.16, 'square', 0.10),
     coin: () => { sweep(988, 988, 0.07, 'square', 0.10); sweep(1319, 1319, 0.16, 'square', 0.10, 0.07); },
     stomp: () => sweep(260, 90, 0.16, 'square', 0.14),
@@ -295,6 +455,15 @@
     l2: { bpm: 140,
       lead: [69, 72, 76, 72, 74, 71, 67, 0, 69, 72, 76, 81, 79, 76, 72, 0, 77, 76, 74, 72, 71, 74, 76, 0, 69, 0, 72, 0, 71, 0, 69, 0],
       bass: [45, 0, 45, 0, 52, 0, 52, 0, 43, 0, 43, 0, 50, 0, 50, 0] },
+    l4: { bpm: 112,
+      lead: [76, 0, 79, 0, 81, 0, 79, 0, 74, 0, 76, 0, 79, 0, 76, 0, 72, 0, 74, 0, 76, 0, 74, 0, 71, 0, 72, 0, 74, 0, 0, 0],
+      bass: [45, 0, 0, 0, 52, 0, 0, 0, 43, 0, 0, 0, 50, 0, 0, 0] },
+    l5: { bpm: 138,
+      lead: [62, 0, 65, 62, 69, 0, 65, 0, 67, 0, 70, 67, 74, 0, 70, 0, 62, 0, 65, 62, 69, 72, 69, 65, 67, 70, 74, 70, 69, 0, 0, 0],
+      bass: [38, 0, 38, 0, 45, 0, 45, 0, 36, 0, 36, 0, 43, 0, 43, 0] },
+    boss: { bpm: 168,
+      lead: [64, 64, 0, 67, 64, 0, 71, 0, 70, 70, 0, 67, 64, 0, 62, 0, 64, 64, 0, 67, 64, 0, 71, 72, 71, 0, 67, 0, 64, 0, 0, 0],
+      bass: [40, 40, 0, 40, 40, 0, 47, 0, 38, 38, 0, 38, 38, 0, 45, 0] },
     l3: { bpm: 150,
       lead: [62, 65, 69, 74, 72, 69, 65, 0, 62, 65, 70, 74, 73, 70, 65, 0, 65, 69, 72, 77, 76, 72, 69, 0, 74, 72, 70, 69, 67, 0, 65, 0],
       bass: [38, 0, 38, 0, 45, 0, 45, 0, 34, 0, 34, 0, 41, 0, 41, 0] }
@@ -334,7 +503,13 @@
       { id: 'hutan', name: 'Hutan', cur: 'gold', price: 150, pal: { h: '#2d6a4f', b: '#52b788', p: '#3b5d3a', y: '#8d5524' } },
       { id: 'salju', name: 'Salju', cur: 'gold', price: 200, pal: { h: '#a8dadc', b: '#f1faee', p: '#457b9d', y: '#1d3557' } },
       { id: 'emas', name: 'Emas', cur: 'diamond', price: 6, pal: { h: '#ffd166', b: '#ffb703', p: '#8d6e00', y: '#fff3b0' } },
-      { id: 'bayangan', name: 'Bayangan', cur: 'diamond', price: 8, pal: { h: '#6c757d', b: '#343a40', p: '#212529', y: '#ef476f' } }
+      { id: 'bayangan', name: 'Bayangan', cur: 'diamond', price: 8, pal: { h: '#6c757d', b: '#343a40', p: '#212529', y: '#ef476f' } },
+      // Skin eksklusif: hanya didapat dari mengalahkan boss (boss = indeks dunia), tidak dijual
+      { id: 'rimba', name: 'Penjaga Rimba', boss: 0, pal: { h: '#38b000', b: '#70e000', p: '#7f5539', y: '#ccff33' } },
+      { id: 'kristal', name: 'Kristal Gua', boss: 1, pal: { h: '#9d4edd', b: '#c77dff', p: '#3c096c', y: '#80ffdb' } },
+      { id: 'beku', name: 'Es Abadi', boss: 2, pal: { h: '#caf0f8', b: '#90e0ef', p: '#0077b6', y: '#ffffff' } },
+      { id: 'gurun', name: 'Raja Gurun', boss: 3, pal: { h: '#e9c46a', b: '#f4a261', p: '#9c6644', y: '#e76f51' } },
+      { id: 'raja', name: 'Raja Kuno', boss: 4, pal: { h: '#ffd700', b: '#7b2cbf', p: '#c1121f', y: '#ffd700' } }
     ],
     fx: [
       { id: 'none', name: 'Tanpa Efek', free: true },
@@ -365,8 +540,11 @@
   }
 
   function defaultSave() {
-    const d = { v: 2, gold: 0, diamond: 0, unlocked: 0, best: [], owned: {}, equip: {}, items: { nyawa: 0, perisai: 0 } };
-    for (let i = 0; i < LEVELS.length; i++) d.best.push(0);
+    const d = { v: 3, gold: 0, diamond: 0, unlocked: 0, worlds: 1, best: [], stars: [], boss: [], owned: {}, equip: {}, items: { nyawa: 0, perisai: 0 } };
+    for (let i = 0; i < LEVELS.length; i++) { d.best.push(0); d.stars.push(0); }
+    for (let w = 0; w < WORLDS.length; w++) d.boss.push(false);
+    d.lastWorld = 0; d.lastPortal = 0; d.hub = [];
+    for (let w = 0; w < WORLDS.length; w++) { const c = []; for (let i = 0; i < hubCoinCount(HUBS[w]); i++) c.push(0); d.hub.push({ coins: c, chest: 0 }); }
     CATS.forEach(c => { const def = CATALOG[c][0].id; d.owned[c] = [def]; d.equip[c] = def; });
     return d;
   }
@@ -379,7 +557,19 @@
     d.gold = toNum(raw.gold, 999999);
     d.diamond = toNum(raw.diamond, 99999);
     d.unlocked = Math.min(toNum(raw.unlocked, 9999), LEVELS.length - 1);
-    for (let i = 0; i < LEVELS.length; i++) d.best[i] = Array.isArray(raw.best) ? toNum(raw.best[i], 99999999) : 0;
+    for (let i = 0; i < LEVELS.length; i++) {
+      d.best[i] = Array.isArray(raw.best) ? toNum(raw.best[i], 99999999) : 0;
+      d.stars[i] = Array.isArray(raw.stars) ? Math.min(toNum(raw.stars[i], 3), 3) : 0;
+      if (d.best[i] > 0 && d.stars[i] === 0) d.stars[i] = 1;            // data lama: level selesai = minimal 1 bintang
+    }
+    for (let w = 0; w < WORLDS.length; w++) d.boss[w] = Array.isArray(raw.boss) && raw.boss[w] === true;
+    d.lastWorld = Math.min(toNum(raw.lastWorld, 4), WORLDS.length - 1);
+    d.lastPortal = Math.min(toNum(raw.lastPortal, 999), LEVELS.length - 1);
+    for (let w = 0; w < WORLDS.length; w++) {                          // koin & peti jelajah yang sudah diambil
+      const rh = (Array.isArray(raw.hub) && raw.hub[w] && typeof raw.hub[w] === 'object') ? raw.hub[w] : null;
+      for (let i = 0; i < d.hub[w].coins.length; i++) d.hub[w].coins[i] = (rh && Array.isArray(rh.coins) && rh.coins[i] === 1) ? 1 : 0;
+      d.hub[w].chest = (rh && rh.chest === 1) ? 1 : 0;
+    }
     CATS.forEach(c => {
       const def = CATALOG[c][0].id;
       const list = (raw.owned && Array.isArray(raw.owned[c])) ? raw.owned[c] : [];
@@ -391,6 +581,14 @@
       d.equip[c] = (typeof eq === 'string' && d.owned[c].indexOf(eq) >= 0) ? eq : def;
     });
     ITEM_IDS.forEach(k => { d.items[k] = (raw.items && typeof raw.items === 'object') ? toNum(raw.items[k], 99) : 0; });
+    for (let w = 0; w < WORLDS.length; w++) if (d.boss[w]) {              // boss yang sudah kalah: pastikan skin & progres konsisten
+      const sk = BOSS_REWARDS[w].skin;
+      if (d.owned.skin.indexOf(sk) < 0) d.owned.skin.push(sk);
+      if (d.stars[w * LEVELS_PER_WORLD + 5] === 0) d.stars[w * LEVELS_PER_WORLD + 5] = 1;
+    }
+    for (let i = 0; i < LEVELS.length; i++) if (d.stars[i] > 0) d.unlocked = Math.max(d.unlocked, Math.min(i + 1, LEVELS.length - 1));
+    d.worlds = Math.floor(d.unlocked / LEVELS_PER_WORLD) + 1;
+    d.lastWorld = Math.min(d.lastWorld, d.worlds - 1);
     return d;
   }
   function readKey(key) { try { const t = localStorage.getItem(key); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
@@ -413,7 +611,7 @@
 
   function buyItem(cat, id) {
     const it = findItem(cat, id);
-    if (!it || it.free) return { ok: false, msg: 'Item tidak ditemukan' };
+    if (!it || it.free || it.boss !== undefined) return { ok: false, msg: 'Item tidak ditemukan' };
     const consumable = cat === 'item';
     if (!consumable && isOwned(cat, id)) return { ok: false, msg: 'Sudah dimiliki' };
     if (consumable && save.items[id] >= 99) return { ok: false, msg: 'Stok sudah penuh' };
@@ -450,8 +648,38 @@
   function solid(c, r) { const t = tileAt(c, r); return t === 1 || t === 2; }
   function support(c, r) { const t = tileAt(c, r); return t === 1 || t === 2 || t === 4; }
 
-  function buildRuntime(i) {
-    const s = LEVELS[i];
+  // Arena boss: lebar menyesuaikan layar, tanah rata + platform untuk menghindar
+  function arenaSpec(s) {
+    const cols = Math.max(26, Math.ceil(W / T) + 1);
+    const at = f => Math.round(cols * f);
+    const a = Object.assign({}, s, { cols: cols, ground: [[0, cols]], plats: [], blocks: [], spikes: [], slimes: [], bats: [],
+      jumpers: [], chargers: [], turrets: [], coinRows: [], arcs: [], flag: -1 });
+    const layout = {
+      guardian: [[0.12, 6, 4], [0.72, 6, 4], [0.42, 4, 4]],
+      golem: [[0.08, 6, 5], [0.76, 6, 5], [0.42, 6, 4]],
+      frost: [[0.1, 6, 4], [0.42, 6, 4], [0.74, 6, 4]],
+      titan: [[0.1, 6, 4], [0.45, 4, 4], [0.8, 6, 4]],
+      king: [[0.08, 6, 4], [0.45, 4, 4], [0.8, 6, 4]]
+    }[s.boss];
+    layout.forEach(q => { const c = at(q[0]); a.plats.push([c, q[1], q[2]]); a.coinRows.push([c, q[1] - 1, q[2]]); });
+    return a;
+  }
+  // t: 0 slime, 2 pelompat, 3 penyerbu, 4 meriam
+  function groundEnemy(t, c, n, s) {
+    const h = t === 4 ? 24 : 18, w = t === 4 ? 22 : 24;
+    return { t: t, w: w, h: h, x: c * T + (t === 4 ? 1 : 0), y: GROUND_ROW * T - h, by: GROUND_ROW * T - h, dir: (n % 2) ? 1 : -1,
+      sp: t === 3 ? s.slimeSpeed * 0.9 : s.slimeSpeed, s: 0, dead: 0, ph: n * 0.6, ox: 0, oy: 0, range: 0,
+      vy: 0, air: false, jt: 0.8 + n * 0.35, alert: 0, charging: 0, shootT: 1.0, fdir: -1, glow: false };
+  }
+  function createBoss(id, cols) {
+    const def = BOSS_DEFS[id];
+    return { id: id, def: def, x: cols * T - 4 * T - def.w, y: -def.h - 30, w: def.w, h: def.h, hp: def.hp, maxHp: def.hp,
+      st: 'wait', t: 0, face: -1, dir: -1, vx: 0, vy: 0, vuln: false, invT: 0, hurtT: 0, n: 0, k: 0, rx: [],
+      p2: false, hidden: false, dead: false, dt2: 0, seed: 12345 + def.hp };
+  }
+
+  function buildRuntime(i) { buildFromSpec(LEVELS[i].boss ? arenaSpec(LEVELS[i]) : LEVELS[i]); }
+  function buildFromSpec(s) {
     const grid = new Uint8Array(s.cols * ROWS);
     const set = (c, r, v) => { if (c >= 0 && c < s.cols && r >= 0 && r < ROWS) grid[r * s.cols + c] = v; };
     s.ground.forEach(g => { for (let c = g[0]; c < g[1]; c++) for (let r = GROUND_ROW; r < ROWS; r++) set(c, r, 1); });
@@ -460,20 +688,25 @@
     s.spikes.forEach(q => { for (let k = 0; k < q[1]; k++) set(q[0] + k, GROUND_ROW - 1, 3); });
 
     const coins = [];
-    const addCoin = (c, r, dy) => coins.push({ x: c * T + T / 2, y: r * T + T / 2 + (dy || 0), got: false, ph: coins.length * 0.37 });
+    const addCoin = (c, r, dy) => coins.push({ x: c * T + T / 2, y: r * T + T / 2 + (dy || 0), got: false, id: coins.length, ph: coins.length * 0.37 });
     s.coinRows.forEach(q => { for (let k = 0; k < q[2]; k++) addCoin(q[0] + k, q[1]); });
     s.arcs.forEach(q => { for (let k = 0; k < q[2]; k++) addCoin(q[0] + k, q[1], (k > 0 && k < q[2] - 1) ? -T : 0); });
 
     const enemies = [];
-    s.slimes.forEach((c, n) => enemies.push({ t: 0, w: 24, h: 18, x: c * T + 0, y: GROUND_ROW * T - 18, dir: (n % 2) ? 1 : -1,
-      sp: s.slimeSpeed, s: 0, dead: 0, ph: n * 0.6, ox: 0, oy: 0, range: 0 }));
+    s.slimes.forEach((c, n) => enemies.push(groundEnemy(0, c, n, s)));
+    s.jumpers.forEach((c, n) => enemies.push(groundEnemy(2, c, n, s)));
+    s.chargers.forEach((c, n) => enemies.push(groundEnemy(3, c, n, s)));
+    s.turrets.forEach((c, n) => enemies.push(groundEnemy(4, c, n, s)));
     s.bats.forEach((q, n) => enemies.push({ t: 1, w: 26, h: 16, x: q[0] * T, y: q[1] * T, dir: 1,
       sp: 50, s: 0, dead: 0, ph: n * 1.3, ox: q[0] * T, oy: q[1] * T, range: 72 }));
 
     const pits = [];                         // jurang = celah antar tanah (digambar gelap agar jelas berbahaya)
-    for (let i = 0; i < s.ground.length - 1; i++) pits.push([s.ground[i][1] * T, s.ground[i + 1][0] * T]);
-    lv = { spec: s, cols: s.cols, grid: grid, coins: coins, enemies: enemies, coinsTotal: coins.length, pits: pits };
+    for (let i2 = 0; i2 < s.ground.length - 1; i2++) pits.push([s.ground[i2][1] * T, s.ground[i2 + 1][0] * T]);
+    lv = { spec: s, cols: s.cols, grid: grid, coins: coins, enemies: enemies, coinsTotal: coins.length, pits: pits,
+           boss: s.boss ? createBoss(s.boss, s.cols) : null, hub: !!s.hub, portals: s.portals || [], near: null };
+    if (s.hub) { const hc = save.hub[s.world].coins; lv.coins.forEach(c => { if (hc[c.id] === 1) c.got = true; }); }
   }
+  const maxCam = () => Math.max(0, lv.cols * T - W);
 
   /* ================= 6. LATAR BELAKANG & TILE ================= */
   function hex2rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
@@ -502,6 +735,14 @@
         } else if (deco === 1) {                // kaktus
           x.fillStyle = '#4f8f3e'; x.fillRect(px + 8, g - 40, 6, 40); x.fillRect(px, g - 28, 8, 5); x.fillRect(px, g - 36, 5, 13); x.fillRect(px + 14, g - 24, 8, 5); x.fillRect(px + 17, g - 32, 5, 13);
           x.fillStyle = '#7ec062'; x.fillRect(px + 9, g - 38, 2, 30);
+        } else if (deco === 3) {                // pinus bersalju
+          x.fillStyle = '#5b4636'; x.fillRect(px + 9, g - 12, 5, 12);
+          x.fillStyle = '#2d6a4f'; x.fillRect(px + 2, g - 26, 19, 14); x.fillRect(px + 5, g - 38, 13, 12); x.fillRect(px + 8, g - 48, 7, 10);
+          x.fillStyle = '#ffffff'; x.fillRect(px + 2, g - 26, 19, 4); x.fillRect(px + 5, g - 38, 13, 4); x.fillRect(px + 8, g - 48, 7, 4);
+        } else if (deco === 4) {                // pilar kastil + obor
+          x.fillStyle = '#5a5d70'; x.fillRect(px + 4, g - 54, 14, 54);
+          x.fillStyle = '#7a7e94'; x.fillRect(px + 2, g - 58, 18, 6); x.fillRect(px + 2, g - 6, 18, 6);
+          x.fillStyle = '#ff9f1c'; x.fillRect(px + 9, g - 40, 4, 7); x.fillStyle = '#ffd166'; x.fillRect(px + 10, g - 38, 2, 3);
         } else {                                // kristal
           x.fillStyle = '#5fe0cf'; x.fillRect(px + 6, g - 30, 6, 30); x.fillRect(px, g - 18, 5, 18); x.fillRect(px + 13, g - 22, 5, 22);
           x.fillStyle = '#c9fff7'; x.fillRect(px + 7, g - 28, 2, 12);
@@ -535,6 +776,10 @@
   function prepareLevel(i) {
     buildRuntime(i);
     buildTheme(THEMES[LEVELS[i].theme]);
+  }
+  function prepareHub(w) {
+    buildFromSpec(HUBS[w]);
+    buildTheme(THEMES[WORLDS[w].theme]);
   }
 
   /* ================= 7. PARTIKEL & TEKS MENGAMBANG (pool tetap) ================= */
@@ -685,6 +930,7 @@
 
   // Terkena musuh (knockback) atau duri/jurang (kembali ke posisi aman)
   function damage(srcX, respawn, kind) {
+    if (window.JKM_DEBUG && window.JKM_ON_DAMAGE) window.JKM_ON_DAMAGE(srcX, respawn, kind);   // hook uji otomatis
     if (p.shield && kind !== 'pit') {                  // perisai menahan 1 serangan (bukan jatuh ke jurang)
       p.shield = false; p.inv = 1.2; p.stun = 0;
       p.vy = respawn ? -340 : -220;
@@ -740,7 +986,8 @@
         p.face = dir;
       } else { p.runT = 0; p.runDir = 0; }
       const sp = WALK + (RUN - WALK) * clamp((p.runT - 0.2) / 0.4, 0, 1);   // jalan lalu lari
-      p.vx += (dir * sp - p.vx) * Math.min(1, (dir ? 14 : 20) * dt);
+      const ice = lv.spec.ice && p.onGround;                                 // dunia salju: lantai licin
+      p.vx += (dir * sp - p.vx) * Math.min(1, (dir ? (ice ? 5 : 14) : (ice ? 2.2 : 20)) * dt);
     }
 
     // Lompat (coyote time & jump buffer agar terasa responsif)
@@ -786,31 +1033,66 @@
     return true;
   }
 
+  function walkStep(e, sp, dt) {            // jalan; berbalik di tepi, dinding, atau duri
+    const nx = e.x + e.dir * sp * dt;
+    const fc = Math.floor((e.dir > 0 ? nx + e.w : nx) / T);
+    const feetR = GROUND_ROW - 1;
+    const ahead = fc + e.dir * 3;           // menjaga jarak 3 kolom dari tepi jurang (adil bagi pemain)
+    if (solid(fc, feetR) || tileAt(fc, feetR) === 3 || !solid(fc, feetR + 1) || !solid(ahead, feetR + 1)) e.dir = -e.dir; else e.x = nx;
+  }
+
   function updateEnemies(dt) {
     for (let i = 0; i < lv.enemies.length; i++) {
       const e = lv.enemies[i];
       if (e.s === 1) { e.dead -= dt; if (e.dead <= 0) e.s = 2; continue; }
       if (e.s === 2) continue;
 
-      if (e.t === 0) {                        // slime: jalan, berbalik di tepi/dinding/duri
-        const nx = e.x + e.dir * e.sp * dt;
-        const fc = Math.floor((e.dir > 0 ? nx + e.w : nx) / T);
-        const feetR = Math.floor((e.y + e.h - 1) / T);
-        const ahead = fc + e.dir * 3;          // menjaga jarak 3 kolom dari tepi jurang (adil bagi pemain)
-        if (solid(fc, feetR) || tileAt(fc, feetR) === 3 || !solid(fc, feetR + 1) || !solid(ahead, feetR + 1)) e.dir = -e.dir; else e.x = nx;
-      } else {                                // kelelawar: terbang bolak-balik
+      if (e.t === 0) {
+        walkStep(e, e.sp, dt);                                           // slime
+      } else if (e.t === 1) {                                            // kelelawar: terbang bolak-balik
         e.x += e.dir * e.sp * dt;
         if (e.x < e.ox - e.range) { e.x = e.ox - e.range; e.dir = 1; }
         else if (e.x > e.ox + e.range) { e.x = e.ox + e.range; e.dir = -1; }
         e.y = e.oy + Math.sin(tNow * 3 + e.ph) * 18;
+      } else if (e.t === 2) {                                            // pelompat: berjalan sambil melompat-lompat
+        e.jt -= dt;
+        if (e.air) {
+          e.vy += GRAV * 0.85 * dt; e.y += e.vy * dt; e.x += e.dir * e.sp * dt;
+          if (e.y >= e.by && e.vy > 0) { e.y = e.by; e.vy = 0; e.air = false; }
+        } else {
+          walkStep(e, e.sp, dt);
+          if (e.jt <= 0) { e.air = true; e.vy = -310; e.jt = 1.3; }
+        }
+      } else if (e.t === 3) {                                            // penyerbu: waspada lalu mengejar
+        const dx = (p.x + p.w / 2) - (e.x + e.w / 2);
+        const near = Math.abs(dx) < 7 * T && Math.abs((p.y + p.h) - (e.y + e.h)) < 44;
+        if (near && e.alert === 0 && e.charging <= 0) { e.alert = 0.4; e.dir = dx > 0 ? 1 : -1; }
+        if (e.alert > 0) { e.alert -= dt; if (e.alert <= 0) { e.alert = 0; e.charging = 1.4; } }
+        else if (e.charging > 0) { e.charging -= dt; walkStep(e, 115, dt); }
+        else walkStep(e, e.sp, dt);
+      } else {                                                           // meriam: menembak bola api ke arah pemain
+        const dx = (p.x + p.w / 2) - (e.x + e.w / 2);
+        const inRange = Math.abs(dx) < 15 * T && Math.abs(dx) > 4.5 * T && Math.abs(p.y - e.y) < 90;   // tidak menembak dari jarak dekat
+        e.fdir = dx < 0 ? -1 : 1;
+        if (!inRange) e.shootT = Math.max(e.shootT, 0.9); else e.shootT -= dt;
+        e.glow = inRange && e.shootT < 0.45;
+        if (inRange && e.shootT <= 0) {
+          e.shootT = 2.4;
+          shoot('fire', e.fdir < 0 ? e.x - 10 : e.x + e.w, e.y + 7, e.fdir * 150, 0, 0, 10, 10);
+          SFX.shot();
+        }
       }
 
       if (p.x < e.x + e.w && p.x + p.w > e.x && p.y < e.y + e.h && p.y + p.h > e.y) {
-        if (p.vy > 0 && p.prevBottom <= e.y + 6) {                 // diinjak dari atas = musuh kalah
+        const above = p.vy > 0 && p.prevBottom <= e.y + 6;
+        if (e.t === 4) {                                                 // meriam: tidak bisa dikalahkan, hanya jadi pijakan memantul
+          if (above) { p.vy = -340; p.onGround = false; SFX.click(); }
+          else if (p.inv <= 0) { damage(e.x + e.w / 2, false); if (state !== 'play') return; }
+        } else if (above) {                                              // diinjak dari atas = musuh kalah
           e.s = 1; e.dead = 0.3;
           p.vy = inp.jump ? -430 : -300; p.onGround = false;
           score += 100; setHud(); SFX.stomp();
-          burst(e.x + e.w / 2, e.y + e.h / 2, e.t ? '#b57bee' : '#74d3a0', 8);
+          burst(e.x + e.w / 2, e.y + e.h / 2, e.t === 1 ? '#b57bee' : '#74d3a0', 8);
           floatText(e.x, e.y - 6, '+100', '#ffd166');
         } else if (p.inv <= 0) {
           damage(e.x + e.w / 2, false);
@@ -820,28 +1102,380 @@
     }
   }
 
+  /* ================= 9B. PROYEKTIL & BOSS ================= */
+  let shake = 0;                            // getaran layar (detik)
+  const shots = [];
+  for (let i = 0; i < 24; i++) shots.push({ a: 0, k: '', x: 0, y: 0, vx: 0, vy: 0, g: 0, w: 8, h: 8, t: 0, wt: 0 });
+  function shoot(k, x, y, vx, vy, g, w, h) {
+    for (let i = 0; i < shots.length; i++) {
+      const q = shots[i];
+      if (q.a) continue;
+      q.a = 1; q.k = k; q.x = x; q.y = y; q.vx = vx; q.vy = vy; q.g = g; q.w = w; q.h = h; q.t = 0; q.wt = 0;
+      return q;
+    }
+    return null;
+  }
+  function clearShots() { shots.forEach(q => { q.a = 0; }); }
+  function updateShots(dt) {
+    for (let i = 0; i < shots.length; i++) {
+      const q = shots[i];
+      if (!q.a) continue;
+      if (q.k === 'pillar') {                                            // tiang api: peringatan dulu, baru menyala
+        if (q.wt > 0) { q.wt -= dt; continue; }
+        q.t -= dt;
+        if (q.t <= 0) { q.a = 0; continue; }
+      } else {
+        q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+        if (q.x < -40 || q.x > lv.cols * T + 40 || q.y > H + 40) { q.a = 0; continue; }
+        if ((q.k === 'fire' || q.k === 'ice') && solid(Math.floor((q.x + q.w / 2) / T), Math.floor((q.y + q.h / 2) / T))) { q.a = 0; continue; }
+        if ((q.k === 'rock' || q.k === 'leaf') && q.y + q.h >= GROUND_ROW * T) {
+          burst(q.x + q.w / 2, GROUND_ROW * T - 2, q.k === 'rock' ? '#b9a98f' : '#58d684', 4);
+          q.a = 0; continue;
+        }
+      }
+      if (p.inv <= 0 && p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y) {
+        if (q.k !== 'pillar') q.a = 0;
+        damage(q.x + q.w / 2, false);
+        if (state !== 'play') return;
+      }
+    }
+  }
+
+  const GY = GROUND_ROW * T;
+  function rnd(b) { b.seed = (b.seed * 1664525 + 1013904223) >>> 0; return b.seed / 4294967296; }   // acak yang bisa diulang
+  function faceP(b) { b.face = (p.x + p.w / 2 > b.x + b.w / 2) ? 1 : -1; }
+  function go(b, st, t) { b.st = st; b.t = t; }
+  const arenaL = () => 6;
+  const arenaR = () => lv.cols * T - 6;
+  function setBossBar(v) {                  // false = sembunyikan, angka 0..1 = isi bar HP
+    if (v === false) { el.bossBar.classList.add('hidden'); return; }
+    el.bossBar.classList.remove('hidden');
+    el.bossFill.style.width = Math.round(clamp(v, 0, 1) * 100) + '%';
+  }
+  function slam(b, color) { shake = 0.4; SFX.slam(); burst(b.x + b.w / 2, GY - 2, color || '#b9a98f', 10); }
+
+  const BOSS_AI = {};
+
+  // 1) Forest Guardian: menyeruduk lalu pusing menabrak dinding; melempar daun melengkung
+  BOSS_AI.guardian = (b, dt) => {
+    const ph2 = b.hp <= b.def.p2;
+    b.t -= dt;
+    switch (b.st) {
+      case 'idle':
+        faceP(b);
+        if (b.t <= 0) { b.n++; if (b.n % 2) { b.dir = b.face; go(b, 'tele', 0.75); } else { b.k = 0; go(b, 'leaves', 0.55); } }
+        break;
+      case 'tele': if (b.t <= 0) { b.vx = b.dir * (ph2 ? 300 : 230); go(b, 'charge', 4); } break;
+      case 'charge':
+        b.x += b.vx * dt;
+        if (b.x <= arenaL() || b.x + b.w >= arenaR()) {
+          b.x = clamp(b.x, arenaL(), arenaR() - b.w); b.vx = 0;
+          slam(b); b.vuln = true; go(b, 'stun', ph2 ? 2.6 : 3.2);
+        }
+        break;
+      case 'stun': b.vuln = true; if (b.t <= 0) { b.vuln = false; go(b, 'idle', 0.8); } break;
+      case 'leaves':
+        if (b.t <= 0) {
+          faceP(b);
+          const dx = (p.x + p.w / 2) - (b.x + b.w / 2) + (b.k - 1) * 40;
+          shoot('leaf', b.x + b.w / 2 - 6, b.y + 4, clamp(dx / 1.15, -260, 260), -260, 520, 12, 8);
+          SFX.shot(); b.k++; b.t = 0.5;
+          if (b.k >= (ph2 ? 4 : 3)) go(b, 'idle', 1.2);
+        }
+        break;
+      case 'hurt': if (b.t <= 0) go(b, 'idle', 0.7); break;
+    }
+  };
+
+  // 2) Shadow Golem: melompat membanting (gelombang kejut) dan hujan batu bertanda bayangan
+  BOSS_AI.golem = (b, dt) => {
+    const ph2 = b.hp <= b.def.p2;
+    b.t -= dt;
+    switch (b.st) {
+      case 'idle':
+        faceP(b);
+        if (b.t <= 0) {
+          b.n++;
+          if (b.n % 2) go(b, 'crouch', ph2 ? 0.4 : 0.6);
+          else {
+            const L = arenaL() + 20, R = arenaR() - 20, cnt = ph2 ? 4 : 3;
+            b.rx = [];
+            for (let i = 0; i < cnt; i++) b.rx.push(i === 0 ? clamp(p.x + p.w / 2, L, R) : L + rnd(b) * (R - L));
+            go(b, 'warn', 1.0);
+          }
+        }
+        break;
+      case 'crouch':
+        if (b.t <= 0) { b.vx = clamp((p.x + p.w / 2 - (b.x + b.w / 2)) / 0.72, -260, 260); b.vy = -540; go(b, 'leap', 3); }
+        break;
+      case 'leap':
+        b.vy += GRAV * dt; b.x = clamp(b.x + b.vx * dt, arenaL(), arenaR() - b.w); b.y += b.vy * dt;
+        if (b.y + b.h >= GY && b.vy > 0) {
+          b.y = GY - b.h; b.vy = 0; b.vx = 0;
+          shoot('wave', b.x - 14, GY - 14, -170, 0, 0, 14, 14);
+          shoot('wave', b.x + b.w, GY - 14, 170, 0, 0, 14, 14);
+          slam(b); b.vuln = true; go(b, 'stuck', ph2 ? 2.4 : 3.0);
+        }
+        break;
+      case 'stuck': b.vuln = true; if (b.t <= 0) { b.vuln = false; go(b, 'idle', 0.9); } break;
+      case 'warn':
+        if (b.t <= 0) {
+          for (let i = 0; i < b.rx.length; i++) shoot('rock', b.rx[i] - 7, -20, 0, 60, 900, 14, 14);
+          SFX.shot(); go(b, 'fall', 1.3);
+        }
+        break;
+      case 'fall': if (b.t <= 0) go(b, 'idle', 0.9); break;
+      case 'hurt': if (b.t <= 0) go(b, 'idle', 0.8); break;
+    }
+  };
+
+  // 3) Frost Beast: menerkam (lompatan busur) dan menyembur pecahan es; lantai es licin
+  BOSS_AI.frost = (b, dt) => {
+    const ph2 = b.hp <= b.def.p2;
+    b.t -= dt;
+    switch (b.st) {
+      case 'idle':
+        faceP(b);
+        if (b.t <= 0) { b.n++; b.k = 0; go(b, b.n % 2 ? 'crouch' : 'breath', b.n % 2 ? 0.5 : 0.6); }
+        break;
+      case 'crouch':
+        if (b.t <= 0) { faceP(b); b.vx = clamp((p.x + p.w / 2 - (b.x + b.w / 2)) / 0.64, -330, 330); b.vy = -480; go(b, 'pounce', 3); }
+        break;
+      case 'pounce':
+        b.vy += GRAV * dt; b.x = clamp(b.x + b.vx * dt, arenaL(), arenaR() - b.w); b.y += b.vy * dt;
+        if (b.y + b.h >= GY && b.vy > 0) {
+          b.y = GY - b.h; b.vy = 0; b.vx = 0; shake = 0.2; SFX.slam(); burst(b.x + b.w / 2, GY - 2, '#e0f4ff', 8);
+          if (ph2 && b.k === 0) { b.k = 1; go(b, 'crouch', 0.28); }      // fase 2: menerkam dua kali berturut-turut
+          else { b.vuln = true; go(b, 'rest', ph2 ? 2.4 : 3.0); }
+        }
+        break;
+      case 'rest': b.vuln = true; if (b.t <= 0) { b.vuln = false; go(b, 'idle', 0.7); } break;
+      case 'breath':
+        if (b.t <= 0) {
+          faceP(b);
+          const yy = [GY - 16, GY - 90, GY - 16][b.k % 3];                // rendah, tinggi, rendah (lompat pendek = aman)
+          shoot('ice', b.face > 0 ? b.x + b.w : b.x - 14, yy - 3, b.face * 240, 0, 0, 14, 6);
+          SFX.shot(); b.k++; b.t = 0.6;
+          if (b.k >= (ph2 ? 4 : 3)) { b.vuln = true; go(b, 'rest', ph2 ? 2.8 : 3.2); }
+        }
+        break;
+      case 'hurt': if (b.t <= 0) go(b, 'idle', 0.7); break;
+    }
+  };
+
+  // 4) Sand Titan: melayang menjatuhkan batu, lalu menukik ke tanah (saat itulah bisa diserang)
+  BOSS_AI.titan = (b, dt) => {
+    const ph2 = b.hp <= b.def.p2, HY = 52;
+    b.t -= dt;
+    switch (b.st) {
+      case 'hover': {
+        const tx = p.x + p.w / 2 - b.w / 2;
+        b.x = clamp(b.x + clamp(tx - b.x, -1, 1) * 85 * dt, arenaL(), arenaR() - b.w);
+        b.y = HY + Math.sin(tNow * 2.5) * 4; faceP(b);
+        if (b.t <= 0) {
+          shoot('rock', b.x + b.w / 2 - 7, b.y + b.h - 6, 0, 40, 700, 14, 14);
+          SFX.shot(); b.k++; b.t = ph2 ? 0.85 : 1.15;
+          if (b.k >= (ph2 ? 5 : 4)) go(b, 'aim', 0.9);
+        }
+        break;
+      }
+      case 'aim': {
+        const tx = p.x + p.w / 2 - b.w / 2;
+        b.x = clamp(b.x + clamp(tx - b.x, -1, 1) * 160 * dt, arenaL(), arenaR() - b.w);
+        b.y = HY + Math.sin(tNow * 40) * 2;
+        if (b.t <= 0) { b.vy = 120; go(b, 'dive', 3); }
+        break;
+      }
+      case 'dive':
+        b.vy = Math.min(b.vy + 1800 * dt, 640); b.y += b.vy * dt;
+        if (b.y + b.h >= GY) { b.y = GY - b.h; b.vy = 0; slam(b, '#e9c46a'); b.vuln = true; go(b, 'down', ph2 ? 2.4 : 3.0); }
+        break;
+      case 'down': b.vuln = true; if (b.t <= 0) { b.vuln = false; go(b, 'rise', 1.0); } break;
+      case 'rise':
+        b.y -= ((GY - b.h) - HY) * dt;
+        if (b.t <= 0) { b.y = HY; b.k = 0; go(b, 'hover', 0.8); }
+        break;
+      case 'hurt': if (b.t <= 0) go(b, 'rise', 1.0); break;
+    }
+  };
+
+  // 5) Ancient King: tembakan bola api (rendah/tinggi), tebasan, dan teleportasi + tiang api di fase 2
+  BOSS_AI.king = (b, dt) => {
+    const ph2 = b.hp <= b.def.p2;
+    b.t -= dt;
+    switch (b.st) {
+      case 'idle':
+        faceP(b);
+        if (b.t <= 0) {
+          b.n++;
+          const m = ph2 ? b.n % 3 : b.n % 2;
+          if (m === 1) { b.k = 0; go(b, 'cast', 0.7); }
+          else if (ph2 && m === 0) go(b, 'vanish', 0.45);
+          else { b.dir = b.face; go(b, 'tele', 0.7); }
+        }
+        break;
+      case 'cast':
+        if (b.t <= 0) {
+          faceP(b);
+          const yy = [GY - 14, GY - 92, GY - 14][b.k % 3];                // rendah, tinggi, rendah (lompat pendek = aman)
+          shoot('fire', b.face > 0 ? b.x + b.w : b.x - 12, yy, b.face * (ph2 ? 230 : 190), 0, 0, 12, 12);
+          SFX.shot(); b.k++; b.t = ph2 ? 0.55 : 0.7;
+          if (b.k >= 3) { b.vuln = true; go(b, 'tired', ph2 ? 2.8 : 3.4); }
+        }
+        break;
+      case 'tele': if (b.t <= 0) { b.vx = b.dir * (ph2 ? 330 : 270); go(b, 'dash', 4); } break;
+      case 'dash':
+        b.x += b.vx * dt;
+        if (b.x <= arenaL() || b.x + b.w >= arenaR()) {
+          b.x = clamp(b.x, arenaL(), arenaR() - b.w); b.vx = 0; slam(b);
+          b.vuln = true; go(b, 'tired', ph2 ? 2.8 : 3.4);
+        }
+        break;
+      case 'tired': b.vuln = true; if (b.t <= 0) { b.vuln = false; go(b, 'idle', 0.8); } break;
+      case 'vanish':
+        b.hidden = true;
+        if (b.t <= 0) {
+          const c0 = p.x + p.w / 2, L = arenaL() + 12, R = arenaR() - 12, side = c0 < (L + R) / 2 ? 1 : -1;
+          [c0, c0 + side * 100].forEach(px => {
+            const q = shoot('pillar', clamp(px, L, R) - 9, GY - 110, 0, 0, 0, 18, 110);
+            if (q) { q.wt = 0.9; q.t = 0.6; }
+          });
+          SFX.roar(); go(b, 'pillars', 1.6);
+        }
+        break;
+      case 'pillars':
+        b.hidden = true;
+        if (b.t <= 0) {
+          const left = p.x + p.w / 2 < (arenaL() + arenaR()) / 2;
+          b.x = left ? arenaR() - b.w - 12 : arenaL() + 12;
+          b.hidden = false; b.vuln = true; shake = 0.2; go(b, 'tired', 2.8);
+        }
+        break;
+      case 'hurt': if (b.t <= 0) go(b, 'idle', 0.8); break;
+    }
+  };
+
+  function hitBoss(b) {                     // pemain menginjak kepala boss saat boss pusing
+    b.hp--; b.invT = 1.2; b.hurtT = 0.5; b.vuln = false;
+    p.vy = -430; p.onGround = false; SFX.bosshit();
+    burst(b.x + b.w / 2, b.y + 8, '#ffffff', 10);
+    floatText(b.x + b.w / 2 - 6, b.y - 8, '-1', '#ffd166');
+    setBossBar(b.hp / b.maxHp);
+    if (b.hp <= 0) {                        // boss kalah
+      b.st = 'dying'; b.t = 2.0; b.dt2 = 0; b.hidden = false; clearShots(); SFX.win(); shake = 0.6;
+      return;
+    }
+    if (b.hp <= b.def.p2 && !b.p2) { b.p2 = true; toast('Boss marah! Lebih cepat!'); }
+    go(b, 'hurt', 0.8);
+  }
+
+  function bossContact(b) {
+    if (b.hidden || b.st === 'wait' || b.st === 'intro' || b.st === 'dying') return;
+    if (!(p.x < b.x + b.w && p.x + p.w > b.x && p.y < b.y + b.h && p.y + p.h > b.y)) return;
+    if (p.vy > 0 && p.prevBottom <= b.y + 18) {                          // diinjak dari atas
+      if (b.vuln && b.invT <= 0) hitBoss(b);
+      else { p.vy = -340; p.onGround = false; SFX.click(); floatText(b.x + b.w / 2 - 14, b.y - 6, 'Kebal!', '#cfd8dc'); }
+      return;
+    }
+    if (b.vuln || b.st === 'hurt') return;                               // boss sedang pusing: tidak menyakiti
+    if (p.inv <= 0) damage(b.x + b.w / 2, false);
+  }
+
+  function updateBoss(dt) {
+    const b = lv.boss;
+    if (!b) return;
+    if (b.st === 'wait') {                                               // boss muncul saat pemain masuk arena
+      if (p.x > 5 * T) {
+        b.st = 'intro'; b.t = 1.7; el.bossName.textContent = b.def.name; setBossBar(0);
+        toast('Boss: ' + b.def.name); musicStart('boss'); SFX.roar(); shake = 0.5;
+      }
+      return;
+    }
+    b.invT = Math.max(0, b.invT - dt); b.hurtT = Math.max(0, b.hurtT - dt);
+    if (b.st === 'intro') {
+      b.t -= dt;
+      const k = clamp(1 - b.t / 1.7, 0, 1), ty = b.id === 'titan' ? 52 : GY - b.h;
+      b.y = (-b.h - 30) + (ty + b.h + 30) * (1 - Math.pow(1 - k, 3));
+      setBossBar(k);
+      if (b.t <= 0) { b.y = ty; b.st = b.id === 'titan' ? 'hover' : 'idle'; b.t = 0.9; b.k = 0; slam(b); setBossBar(1); }
+      return;
+    }
+    if (b.st === 'dying') {
+      b.t -= dt; b.dt2 -= dt;
+      if (b.dt2 <= 0) {
+        b.dt2 = 0.1;
+        burst(b.x + rnd(b) * b.w, b.y + rnd(b) * b.h, ['#ffd166', '#ff6b35', '#ffffff'][Math.floor(rnd(b) * 3)], 3);
+      }
+      if (b.t <= 0) { b.dead = true; winLevel(); }
+      return;
+    }
+    BOSS_AI[b.id](b, dt);
+    bossContact(b);
+  }
+
   function updateCoins() {
     const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
     for (let i = 0; i < lv.coins.length; i++) {
       const c = lv.coins[i];
       if (!c.got && Math.abs(c.x - cx) < 15 && Math.abs(c.y - cy) < 20) {
-        c.got = true; coinsGot++; score += 10; setHud(); SFX.coin();
+        c.got = true; coinsGot++;
+        if (lv.hub) {                                                     // koin jelajah: +1 Gold, hanya sekali selamanya
+          save.hub[lv.spec.world].coins[c.id] = 1;
+          save.gold = Math.min(save.gold + 1, 999999);
+          persist();
+          floatText(c.x - 14, c.y - 8, '+1 Gold', '#fff3b0');
+        } else { score += 10; floatText(c.x - 8, c.y - 8, '+10', '#fff3b0'); }
+        setHud(); SFX.coin();
         burst(c.x, c.y, '#ffd166', 6);
-        floatText(c.x - 8, c.y - 8, '+10', '#fff3b0');
       }
     }
   }
 
+  /* ---- Logika peta jelajah ---- */
+  function hubNear() {                                                    // gerbang yang sedang dihadapi pemain
+    const pc = p.x + p.w / 2;
+    for (let i = 0; i < lv.portals.length; i++) if (Math.abs(pc - (lv.portals[i].col * T + T / 2)) < 26) return lv.portals[i];
+    return null;
+  }
+  function hubFrame() {                                                   // true = pemain masuk gerbang pada frame ini
+    lv.near = p.onGround ? hubNear() : null;
+    if (lv.near && inp.jumpPressed) { inp.jumpPressed = false; p.buffer = 0; enterPortal(lv.near); return true; }
+    return false;
+  }
+  function updateChest() {
+    const w = lv.spec.world, c = lv.spec.chest, h = save.hub[w];
+    if (h.chest || !c) return;
+    const cx0 = c.col * T, cy0 = (c.row + 1) * T - 16;
+    if (p.x < cx0 + 22 && p.x + p.w > cx0 && p.y < cy0 + 16 && p.y + p.h > cy0) {
+      const R = HUB_CHEST(w);
+      h.chest = 1;
+      save.gold = Math.min(save.gold + R.gold, 999999);
+      save.diamond = Math.min(save.diamond + R.diamond, 99999);
+      persist();
+      burst(cx0 + 11, cy0, '#ffd166', 12); burst(cx0 + 11, cy0, '#ffffff', 6);
+      floatText(cx0 - 10, cy0 - 8, '+' + R.gold + ' Gold', '#ffd166');
+      toast('Peti harta! Gold +' + R.gold + ' · Diamond +' + R.diamond);
+      SFX.win();
+    }
+  }
+
   function update(dt) {
+    if (shake > 0) shake = Math.max(0, shake - dt);
+    if (lv.hub && hubFrame()) return;
     if (!updatePlayer(dt)) return;
     updateEnemies(dt);
     if (state !== 'play') return;
+    updateBoss(dt);
+    if (state !== 'play') return;
+    updateShots(dt);
+    if (state !== 'play') return;
     updateCoins();
+    if (lv.hub) updateChest();
     updatePet(dt);
     updateFx(dt);
-    if (p.x + p.w >= lv.spec.flag * T + 6) { winLevel(); return; }
+    if (lv.spec.flag > 0 && p.x + p.w >= lv.spec.flag * T + 6) { winLevel(); return; }
     camLook += (p.face * 36 - camLook) * Math.min(1, 2.5 * dt);      // sedikit melihat ke arah hadap
-    const target = clamp(p.x + p.w / 2 - W * 0.4 + camLook, 0, lv.cols * T - W);
+    const target = clamp(p.x + p.w / 2 - W * 0.4 + camLook, 0, maxCam());
     if (Math.abs(target - camX) > W) camX = target;                   // lompat jauh (respawn): langsung pindah
     else camX += (target - camX) * Math.min(1, 5 * dt);
   }
@@ -888,24 +1522,36 @@
     ctx.drawImage((p.face >= 0 ? f.r : f.l)[Math.floor(tNow * 6) % 2], Math.round(pet.x - cx), Math.round(pet.y));
   }
 
+  function rc(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
+
   function drawEnemy(e, cx) {
     if (e.s === 2) return;
     const x = Math.round(e.x - cx);
-    if (x < -40 || x > W + 40) return;
-    if (e.t === 0) {
-      const img = (e.dir > 0 ? SPR.slime : SPR.slimeL)[Math.floor(tNow * 4 + e.ph) % 2];
-      const bx = x + e.w / 2 - 14, by = Math.round(e.y + e.h - 20);
-      if (e.s === 1) ctx.drawImage(img, bx, by + 12, 28, 8);          // gepeng
-      else ctx.drawImage(img, bx, by);
-    } else {
-      const img = SPR.bat[Math.floor(tNow * 9 + e.ph) % 2];
+    if (x < -50 || x > W + 50) return;
+    const es = enemySet(lv.spec.world);
+    if (e.t === 1) {                                                   // kelelawar
+      const img = es.bat[Math.floor(tNow * 9 + e.ph) % 2];
       const bx = x + e.w / 2 - 16, by = Math.round(e.y + e.h / 2 - 10);
-      if (e.s === 1) ctx.drawImage(img, bx, by + 10, 32, 8);
+      if (e.s === 1) ctx.drawImage(img, bx, by + 10, 32, 8); else ctx.drawImage(img, bx, by);
+    } else if (e.t === 4) {                                            // meriam batu
+      const y = Math.round(e.y), f = e.fdir;
+      rc(x - 2, y + 20, 26, 4, '#4a4e63');
+      rc(x, y + 6, 22, 16, '#6c7086'); rc(x + 2, y + 8, 18, 5, '#8a8fa8');
+      rc(f > 0 ? x + 14 : x - 6, y + 9, 14, 8, '#45475a');
+      rc(x + 8, y + 12, 6, 6, e.glow ? '#ff3b30' : '#3a3d4e');
+    } else {                                                           // slime / pelompat / penyerbu
+      const set = e.t === 0 ? es.walk : e.t === 2 ? es.jump : es.charge;
+      const img = (e.dir > 0 ? set.r : set.l)[Math.floor(tNow * (e.charging > 0 ? 9 : 4) + e.ph) % 2];
+      const bx = x + e.w / 2 - 14, by = Math.round(e.y + e.h - 20);
+      if (e.s === 1) ctx.drawImage(img, bx, by + 12, 28, 8);
+      else if (e.t === 2 && e.air) ctx.drawImage(img, bx + 2, by - 2, 24, 24);
       else ctx.drawImage(img, bx, by);
+      if (e.alert > 0) { rc(x + e.w / 2 - 2, by - 10, 4, 6, '#ff3b30'); rc(x + e.w / 2 - 2, by - 3, 4, 2, '#ff3b30'); }   // tanda "!"
     }
   }
 
   function drawFlag(cx) {
+    if (lv.spec.flag < 0) return;
     const x = lv.spec.flag * T + 10 - cx, y0 = GROUND_ROW * T;
     if (x < -40 || x > W + 40) return;
     const w = Math.round(Math.sin(tNow * 6) * 2);
@@ -915,11 +1561,170 @@
     ctx.fillRect(x + 4, y0 - 84, 22 + w, 6); ctx.fillRect(x + 4, y0 - 78, 15 + w, 6); ctx.fillRect(x + 4, y0 - 72, 8 + w, 6);
   }
 
+  /* ---- Gambar boss (kotak-kotak pixel, dianimasikan lewat kode) ---- */
+  const DRAW_BOSS = {};
+  DRAW_BOSS.guardian = (b, x, y, fl) => {
+    const C = c => (fl ? '#ffffff' : c);
+    if (b.st === 'tele') x += Math.round(Math.sin(tNow * 60) * 2);                       // gemetar saat bersiap
+    const run = b.st === 'charge' ? Math.floor(tNow * 14) % 2 : 0;
+    rc(x + 8, y + 44, 12, 12 - run * 2, C('#5a3a1e')); rc(x + 28, y + 44, 12, 10 + run * 2, C('#5a3a1e'));      // akar
+    rc(x + 6, y + 14, 36, 34, C('#7a4e2a')); rc(x + 10, y + 16, 6, 30, C('#8d5d33')); rc(x + 30, y + 20, 4, 26, C('#5f3a1c'));
+    rc(x - 6, y + 22, 12, 6, C('#5a3a1e')); rc(x - 8, y + 18, 4, 6, C('#5a3a1e'));
+    rc(x + 42, y + 22, 12, 6, C('#5a3a1e')); rc(x + 52, y + 18, 4, 6, C('#5a3a1e'));
+    rc(x + 2, y + 2, 44, 16, C('#2f9e55')); rc(x + 8, y - 4, 32, 10, C('#3fbf6a')); rc(x + 16, y - 8, 16, 6, C('#58d684')); rc(x + 6, y + 4, 6, 4, C('#7be39a'));
+    const eye = b.st === 'stun' ? '#ffffff' : (b.st === 'tele' || b.st === 'charge') ? '#ff3b30' : '#ffd166';
+    rc(x + 12, y + 22, 8, 6, C(eye)); rc(x + 28, y + 22, 8, 6, C(eye));
+    if (b.st === 'stun') { rc(x + 14, y + 24, 4, 2, '#14122e'); rc(x + 30, y + 24, 4, 2, '#14122e'); }
+    rc(x + 16, y + 34, 16, 5, C('#2b1a0d')); rc(x + 18, y + 34, 3, 3, C('#e8dcc4')); rc(x + 27, y + 34, 3, 3, C('#e8dcc4'));
+  };
+  DRAW_BOSS.golem = (b, x, y, fl) => {
+    const C = c => (fl ? '#ffffff' : c);
+    const crouch = b.st === 'crouch' ? 8 : 0, stuck = b.st === 'stuck';
+    y += crouch;
+    rc(x + 6, y + 40, 14, 12 - crouch, C('#3a3550')); rc(x + 32, y + 40, 14, 12 - crouch, C('#3a3550'));
+    rc(x + 2, y + 14, 48, 28, C('#5b5478')); rc(x + 6, y + 16, 40, 6, C('#7a72a0')); rc(x + 4, y + 36, 44, 6, C('#443f5e'));
+    rc(x - 6, y + 18, 10, 24, C('#4a4466')); rc(x + 48, y + 18, 10, 24, C('#4a4466'));
+    rc(x + 12, y + (stuck ? 8 : 0), 28, 18, C('#6a6288')); rc(x + 14, y + (stuck ? 8 : 0), 24, 4, C('#8a82ac'));
+    rc(x + 21, y + 24, 10, 10, C(b.vuln ? '#7ff6ff' : '#2dd4d4')); rc(x + 23, y + 26, 6, 6, '#ffffff');       // inti kristal
+    rc(x + 16, y + (stuck ? 14 : 7), 6, 5, C('#7ff6ff')); rc(x + 30, y + (stuck ? 14 : 7), 6, 5, C('#7ff6ff'));
+  };
+  DRAW_BOSS.frost = (b, x, y, fl) => {
+    const C = c => (fl ? '#ffffff' : c), f = b.face;
+    const mx = (ox, w) => (f > 0 ? x + ox : x + b.w - ox - w);
+    const crouch = b.st === 'crouch' ? 5 : 0, run = b.st === 'pounce' ? 0 : Math.floor(tNow * 8) % 2;
+    y += crouch;
+    rc(mx(6, 8), y + 26, 8, 10 - crouch, C('#9ec9e8')); rc(mx(38, 8), y + 26, 8, 10 - crouch + run, C('#9ec9e8'));
+    rc(mx(4, 44), y + 8, 44, 22, C('#e6f4ff')); rc(mx(8, 36), y + 10, 36, 6, C('#ffffff')); rc(mx(4, 44), y + 24, 44, 6, C('#b5d6ee'));
+    rc(mx(-4, 10), y + 8, 10, 6, C('#e6f4ff'));                                                               // ekor
+    rc(mx(40, 16), y + 2, 16, 18, C('#e6f4ff')); rc(mx(42, 4), y - 4, 4, 8, C('#8ecae6')); rc(mx(50, 4), y - 4, 4, 8, C('#8ecae6'));
+    rc(mx(48, 4), y + 6, 4, 4, C(b.st === 'breath' ? '#ff3b30' : '#14122e'));
+    rc(mx(52, 4), y + 14, 3, 5, C('#ffffff'));
+    if (b.st === 'breath') rc(mx(56, 4), y + 10, 4, 6, '#a8e8ff');
+  };
+  DRAW_BOSS.titan = (b, x, y, fl) => {
+    const C = c => (fl ? '#ffffff' : c);
+    if (b.st === 'aim') x += Math.round(Math.sin(tNow * 60) * 2);
+    rc(x + 8, y + 24, 40, 28, C('#c89b5b')); rc(x + 12, y + 28, 32, 6, C('#dcb774')); rc(x + 14, y + 46, 28, 8, C('#a77a3d'));
+    rc(x + 12, y + 4, 32, 24, C('#d4a964')); rc(x + 8, y + 2, 40, 6, C('#e63946')); rc(x + 14, y - 4, 28, 8, C('#ffd166'));
+    rc(x + 18, y + 14, 6, 5, C('#2b1a0d')); rc(x + 32, y + 14, 6, 5, C('#2b1a0d')); rc(x + 22, y + 22, 12, 3, C('#2b1a0d'));
+    const fy = Math.round(Math.sin(tNow * 3) * 4);
+    rc(x - 10, y + 22 + fy, 12, 14, C('#b88a4a')); rc(x + 54, y + 22 - fy, 12, 14, C('#b88a4a'));            // tinju melayang
+    if (b.st !== 'down' && b.st !== 'dive') { rc(x + 14, y + 54, 28, 3, 'rgba(233,196,106,.5)'); rc(x + 20, y + 58, 16, 3, 'rgba(233,196,106,.35)'); }
+  };
+  DRAW_BOSS.king = (b, x, y, fl) => {
+    const C = c => (fl ? '#ffffff' : c), f = b.face;
+    const mx = (ox, w) => (f > 0 ? x + ox : x + b.w - ox - w);
+    const run = b.st === 'dash' ? Math.floor(tNow * 14) % 2 : 0;
+    rc(mx(-4, 14), y + 18, 14, 36, C('#8a1c2b'));                                                              // jubah
+    rc(mx(8, 10), y + 46, 8, 14 - run * 2, C('#4a4e63')); rc(mx(22, 10), y + 46, 8, 12 + run * 2, C('#4a4e63'));
+    rc(mx(6, 28), y + 20, 28, 28, C('#9aa0b8')); rc(mx(10, 20), y + 22, 20, 6, C('#c3c7da')); rc(mx(6, 28), y + 38, 28, 4, C('#6b7088'));
+    rc(mx(8, 24), y + 4, 24, 18, C('#b0b5ca')); rc(mx(12, 16), y + 10, 16, 5, '#14122e');
+    rc(mx(14, 4), y + 11, 4, 3, C('#ff3b30')); rc(mx(22, 4), y + 11, 4, 3, C('#ff3b30'));
+    rc(mx(8, 24), y - 2, 24, 6, C('#ffd166')); rc(mx(10, 4), y - 8, 4, 6, C('#ffd166')); rc(mx(18, 4), y - 10, 4, 8, C('#ffd166')); rc(mx(26, 4), y - 8, 4, 6, C('#ffd166'));
+    rc(mx(34, 4), y + 6, 4, 34, C('#e6e9f0')); rc(mx(30, 12), y + 36, 12, 3, C('#ffd166'));                  // pedang
+    if (b.st === 'cast') rc(mx(36, 8), y + 24, 8, 8, '#ff9f1c');
+  };
+
+  function drawBoss(cx) {
+    const b = lv.boss;
+    if (!b || b.st === 'wait' || b.hidden) return;
+    if (b.st === 'dying' && Math.floor(b.t * 14) % 2 === 0) return;                       // berkedip lalu hancur
+    const fl = b.hurtT > 0 && Math.floor(b.hurtT * 20) % 2 === 0;                         // berkedip putih saat terkena
+    const x = Math.round(b.x - cx), y = Math.round(b.y);
+    DRAW_BOSS[b.id](b, x, y, fl);
+    if (b.vuln) {                                                                         // bintang pusing = boleh diserang!
+      for (let i = 0; i < 3; i++) { const a = tNow * 5 + i * 2.1; rc(x + b.w / 2 + Math.cos(a) * 18 - 2, y - 12 + Math.sin(a) * 4, 4, 4, '#ffd166'); }
+    }
+  }
+
+  function drawMarkers(cx) {                                                              // tanda bahaya sebelum serangan jatuh
+    const b = lv.boss;
+    if (!b) return;
+    if (b.st === 'warn') {
+      for (let i = 0; i < b.rx.length; i++) { rc(b.rx[i] - 14 - cx, GY - 3, 28, 3, Math.floor(tNow * 10) % 2 ? '#ff3b30' : '#7a1c1c'); }
+    } else if (b.st === 'aim' || b.st === 'dive') {
+      rc(b.x - cx, GY - 3, b.w, 3, Math.floor(tNow * 14) % 2 ? '#ff3b30' : '#7a1c1c');
+    }
+  }
+
+  function drawShots(cx) {
+    for (let i = 0; i < shots.length; i++) {
+      const q = shots[i];
+      if (!q.a) continue;
+      const x = q.x - cx, y = q.y;
+      if (q.k === 'fire') { rc(x - 2, y + 2, q.w + 4, q.h - 4, '#ff6b35'); rc(x, y, q.w, q.h, '#ffb703'); rc(x + 3, y + 3, 4, 4, '#fff3b0'); }
+      else if (q.k === 'ice') { rc(x, y, q.w, q.h, '#a8e8ff'); rc(x + 2, y + 1, q.w - 4, 2, '#ffffff'); }
+      else if (q.k === 'rock') { rc(x, y, q.w, q.h, '#8d8f9c'); rc(x + 2, y + 2, 6, 4, '#b9bbc8'); rc(x, y + q.h - 3, q.w, 3, '#5d5f6e'); }
+      else if (q.k === 'leaf') { rc(x, y, q.w, q.h, '#58d684'); rc(x + 2, y + 2, q.w - 4, 2, '#a6f2bd'); }
+      else if (q.k === 'wave') { rc(x, y + 4, q.w, q.h - 4, '#c9b79c'); rc(x + 3, y, q.w - 6, 6, '#e8dcc4'); }
+      else if (q.k === 'pillar') {
+        if (q.wt > 0) { if (Math.floor(tNow * 12) % 2) rc(x + 6, y, 6, q.h, 'rgba(255,80,60,.45)'); rc(x, GY - 3, q.w, 3, '#ff3b30'); }
+        else { rc(x, y, q.w, q.h, Math.floor(tNow * 30) % 2 ? '#ff6b35' : '#ffb703'); rc(x + 5, y, 8, q.h, '#fff3b0'); }
+      }
+    }
+  }
+
+  function drawPortals(cx) {
+    if (!lv.hub) return;
+    const th = THEMES[lv.spec.theme], w0 = lv.spec.world;
+    const dx0 = Math.round(102 * T - cx);                                  // area dungeon: lorong gelap dengan obor
+    if (dx0 < W) {
+      ctx.fillStyle = 'rgba(8,6,20,0.5)'; ctx.fillRect(Math.max(0, dx0), 0, W, GY);
+      for (let c = 106; c < lv.cols; c += 8) {
+        const tx = c * T - cx;
+        if (tx < -20 || tx > W + 20) continue;
+        rc(tx + 8, 74, 4, 12, '#8a8fa8'); rc(tx + 6, 62, 8, 12, Math.floor(tNow * 8 + c) % 2 ? '#ff9f1c' : '#ffd166');
+      }
+    }
+    ctx.textAlign = 'center';
+    for (let i = 0; i < lv.portals.length; i++) {
+      const po = lv.portals[i], x = po.col * T - cx;
+      if (x < -70 || x > W + 70) continue;
+      const big = po.kind === 'dungeon' || po.kind === 'gate';
+      const open = po.kind === 'gate' ? !!save.boss[w0] : po.level <= save.unlocked;
+      const dw = big ? 52 : 40, dh = big ? 74 : 58, x0 = Math.round(x + T / 2 - dw / 2), y0 = GY - dh;
+      rc(x0 - 4, y0 - 4, dw + 8, dh + 4, !open ? '#3a3d4e' : po.kind === 'dungeon' ? '#5a2f3d' : po.kind === 'gate' ? '#b8860b' : '#6c7086');
+      rc(x0, y0, dw, dh, !open ? '#161722' : po.kind === 'dungeon' ? '#8a1c1c' : po.kind === 'gate' ? '#ffd166' : po.kind === 'cave' ? '#0b0a1f' : th.sky[1]);
+      if (open) { ctx.globalAlpha = 0.25 + 0.2 * Math.sin(tNow * 3 + po.col); rc(x0 + 4, y0 + 4, dw - 8, dh - 8, '#ffffff'); ctx.globalAlpha = 1; }
+      if (po.kind === 'dungeon') { rc(x0 + 12, y0 + 22, 8, 6, '#ffd166'); rc(x0 + dw - 20, y0 + 22, 8, 6, '#ffd166'); rc(x0 + 14, y0 + 44, dw - 28, 4, '#14122e'); }
+      if (po.kind === 'cave') { for (let k = 0; k < 4; k++) rc(x0 + 4 + k * 9, y0, 5, 8 + (k % 2) * 6, '#4b4b5e'); }
+      ctx.font = 'bold 16px monospace';
+      ctx.fillStyle = open ? '#14122e' : '#9aa0b8';
+      ctx.fillText(String(po.label), x0 + dw / 2, y0 + dh / 2 + 6);
+      if (!open) {                                                            // gembok = terkunci
+        const mx = x0 + dw / 2;
+        rc(mx - 7, y0 + dh - 26, 14, 11, '#ffd166'); rc(mx - 4, y0 + dh - 33, 2, 7, '#cfd8dc'); rc(mx + 2, y0 + dh - 33, 2, 7, '#cfd8dc'); rc(mx - 4, y0 + dh - 35, 8, 2, '#cfd8dc');
+      } else if (po.level >= 0) {                                             // bintang yang sudah diraih
+        for (let k = 0; k < 3; k++) rc(x0 + dw / 2 - 11 + k * 8, y0 - 14, 6, 6, k < save.stars[po.level] ? '#ffd166' : '#3a3d4e');
+      }
+      if (lv.near === po) {                                                   // petunjuk saat didekati
+        const nm = po.kind === 'gate' ? (w0 < WORLDS.length - 1 ? 'Gerbang ' + WORLDS[w0 + 1].name : 'Gerbang Akhir') : LEVELS[po.level].name;
+        const msg = open ? '▲ Masuk' : (po.kind === 'gate' ? 'Kalahkan boss dulu' : 'Terkunci');
+        ctx.font = 'bold 11px monospace';
+        ctx.fillStyle = '#14122e'; ctx.fillText(nm, x0 + dw / 2 + 1, y0 - 25); ctx.fillText(msg, x0 + dw / 2 + 1, y0 - 37);
+        ctx.fillStyle = '#ffffff'; ctx.fillText(nm, x0 + dw / 2, y0 - 26); ctx.fillStyle = open ? '#ffd166' : '#ff8a8a'; ctx.fillText(msg, x0 + dw / 2, y0 - 38);
+      }
+    }
+    ctx.textAlign = 'left';
+  }
+
+  function drawChest(cx) {
+    if (!lv.hub || !lv.spec.chest) return;
+    const c = lv.spec.chest, opened = !!save.hub[lv.spec.world].chest;
+    const x = Math.round(c.col * T - cx), y = (c.row + 1) * T - 16;
+    if (x < -30 || x > W + 30) return;
+    rc(x, y + 5, 22, 11, '#8d5524'); rc(x, y + 5, 22, 3, '#a86a32'); rc(x + 9, y + 8, 4, 5, '#ffd166');
+    if (opened) { rc(x, y - 3, 22, 4, '#a86a32'); rc(x + 2, y + 5, 18, 2, '#ffd166'); }          // terbuka
+    else { rc(x, y, 22, 7, '#a86a32'); rc(x, y + 5, 22, 2, '#ffd166'); if (Math.floor(tNow * 3) % 2) rc(x + 19, y - 2, 3, 3, '#ffffff'); }   // berkilau
+  }
+
   function render() {
     if (!lv) return;
     const th = THEMES[lv.spec.theme];
     if (state === 'menu') camX = mod(tNow * 45, lv.cols * T - W);
     const cx = Math.round(camX);
+    ctx.save();
+    if (shake > 0) ctx.translate(Math.round((Math.random() - 0.5) * shake * 16), Math.round((Math.random() - 0.5) * shake * 16));
 
     ctx.drawImage(skyCv, 0, 0, W, H);
     if (th.stars) {
@@ -959,6 +1764,8 @@
       }
     }
 
+    drawPortals(cx);
+    drawChest(cx);
     drawFlag(cx);
 
     // Koin
@@ -970,8 +1777,11 @@
       ctx.drawImage(SPR.coin[Math.floor(tNow * 8 + c.ph * 4) % 4], Math.round(sx - 8), Math.round(c.y - 8 + Math.sin(tNow * 3 + c.ph) * 1.5));
     }
 
+    drawMarkers(cx);
     for (let i = 0; i < lv.enemies.length; i++) drawEnemy(lv.enemies[i], cx);
+    drawBoss(cx);
     if (state !== 'menu') { drawPet(cx); drawPlayer(cx); }
+    drawShots(cx);
 
     if (scr.character.classList.contains('active')) drawCharPreview();
 
@@ -988,6 +1798,7 @@
       ctx.fillStyle = '#14122e'; ctx.fillText(q.s, Math.round(q.x - cx) + 1, Math.round(q.y) + 1);
       ctx.fillStyle = q.c; ctx.fillText(q.s, Math.round(q.x - cx), Math.round(q.y));
     }
+    ctx.restore();
   }
 
   function resize() {
@@ -1008,12 +1819,14 @@
   const el = {
     hud: $('hud'), controls: $('controls'), hudLevel: $('hudLevel'), hudCoins: $('hudCoins'), hudScore: $('hudScore'),
     hearts: [$('h0'), $('h1'), $('h2'), $('h3')], hudShield: $('hudShield'), toast: $('toast'),
+    bossBar: $('bossBar'), bossName: $('bossName'), bossFill: $('bossFill'), winStars: $('winStars'),
+    lvTitle: $('lvTitle'), worldProg: $('worldProg'), worldBar: $('worldBar'),
     winReward: $('winReward'), overReward: $('overReward'), shopList: $('shopList'),
     selSkin: $('selSkin'), selFx: $('selFx'), selPet: $('selPet'),
     winTitle: $('winTitle'), winStats: $('winStats'), overStats: $('overStats'), btnNext: $('btnNext'),
     btnMute: $('btnMute'), btnReset: $('btnReset'), volMusic: $('volMusic'), volSfx: $('volSfx')
   };
-  const SCREENS = ['menu', 'levels', 'shop', 'character', 'settings', 'about', 'pause', 'win', 'over'];
+  const SCREENS = ['menu', 'worlds', 'levels', 'shop', 'character', 'settings', 'about', 'pause', 'win', 'over'];
   const scr = {};
   SCREENS.forEach(n => { scr[n] = $(n); });
 
@@ -1087,7 +1900,7 @@
   }
   function renderShop() {
     let h = '';
-    CATALOG[shopTab].forEach(it => { if (!it.free) h += cardHTML(shopTab, it); });
+    CATALOG[shopTab].forEach(it => { if (!it.free && it.boss === undefined) h += cardHTML(shopTab, it); });
     el.shopList.innerHTML = h;
     tabBtns.forEach(b => b.classList.toggle('on', b.dataset.tab === shopTab));
   }
@@ -1145,22 +1958,47 @@
   function goMenu() {
     releaseAll();
     refreshCurrency();
+    setBossBar(false); clearShots(); shake = 0;
     prepareLevel(0);
     camX = 0;
     setState('menu');
     showScreen('menu');
     musicStart('menu');
   }
-  function goLevels() {
-    refreshLevels();
-    showScreen('levels');
-  }
-  function refreshLevels() {
-    for (let i = 0; i < LEVELS.length; i++) {
-      const open = i <= save.unlocked;
-      $('lv' + i).disabled = !open;
-      $('lvBest' + i).textContent = !open ? 'Terkunci' : (save.best[i] > 0 ? 'Rekor ' + save.best[i] : 'Belum dimainkan');
+  /* ---- Pemilihan dunia & level ---- */
+  let curWorld = 0;
+  const starStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+  const worldOpen = w => w * LEVELS_PER_WORLD <= save.unlocked;
+  function refreshWorlds() {
+    let done = 0, st = 0;
+    for (let w = 0; w < WORLDS.length; w++) {
+      let wd = 0, ws = 0;
+      for (let k = 0; k < LEVELS_PER_WORLD; k++) { const i = w * LEVELS_PER_WORLD + k; if (save.stars[i] > 0) wd++; ws += save.stars[i]; }
+      done += wd; st += ws;
+      const open = worldOpen(w), th = THEMES[WORLDS[w].theme], b = $('wd' + w);
+      b.disabled = !open;
+      b.classList.toggle('locked', !open);
+      b.style.background = 'linear-gradient(180deg,' + th.sky[0] + ',' + th.sky[1] + ')';
+      $('wdName' + w).textContent = WORLDS[w].name;
+      $('wdInfo' + w).textContent = open ? (wd + '/6 level · ' + ws + '/18 ★' + (save.boss[w] ? ' · Boss ✓' : '')) : 'Terkunci: kalahkan boss ' + WORLDS[w - 1].name;
     }
+    el.worldProg.textContent = 'Level ' + done + '/' + LEVELS.length + ' · Bintang ' + st + '/' + (LEVELS.length * 3) + ' · Boss ' + save.boss.filter(Boolean).length + '/' + WORLDS.length;
+    el.worldBar.style.width = Math.round(done / LEVELS.length * 100) + '%';
+  }
+  function goWorlds() { refreshWorlds(); showScreen('worlds'); }
+  function goLevelList(w) {
+    curWorld = w;
+    el.lvTitle.textContent = WORLDS[w].name;
+    for (let k = 0; k < LEVELS_PER_WORLD; k++) {
+      const i = w * LEVELS_PER_WORLD + k, open = i <= save.unlocked, b = $('lv' + k);
+      b.dataset.level = String(i);
+      b.disabled = !open;
+      b.classList.toggle('boss', k === LEVELS_PER_WORLD - 1);
+      $('lvNum' + k).textContent = k === LEVELS_PER_WORLD - 1 ? 'B' : String(k + 1);
+      $('lvName' + k).textContent = LEVELS[i].name;
+      $('lvInfo' + k).textContent = !open ? 'Terkunci' : (save.stars[i] > 0 ? starStr(save.stars[i]) + (save.best[i] ? ' · ' + save.best[i] : '') : 'Belum dimainkan');
+    }
+    showScreen('levels');
   }
   let settingsFrom = 'menu';
   function goSettings(from) {
@@ -1173,8 +2011,50 @@
     showScreen('settings');
   }
 
+  /* ---- Masuk peta jelajah / gerbang ---- */
+  function hubSpawn(w, levelIdx) {
+    const po = HUBS[w].portals.filter(q => q.level === levelIdx)[0];
+    return po ? po.col : 3;
+  }
+  function enterHub(w, col) {
+    curWorld = w; save.lastWorld = w;
+    prepareHub(w);
+    score = 0; baseScore = 0; lives = START_LIVES; maxLives = START_LIVES;
+    resetPlayer(); resetPet();
+    p.x = (col || 3) * T + 4; p.shield = false; p.inv = 0; safe.x = p.x; safe.y = p.y;
+    coinsGot = 0; lv.coins.forEach(c => { if (c.got) coinsGot++; });
+    clearFx(); clearShots(); shake = 0; setBossBar(false);
+    camLook = 0;
+    camX = clamp(p.x - W * 0.4, 0, maxCam());
+    releaseAll();
+    el.hudLevel.textContent = 'Jelajah · ' + WORLDS[w].name;
+    persist();
+    setHud();
+    setState('play');
+    showScreen(null);
+    musicStart(WORLDS[w].music);
+    if (portrait()) pauseGame();
+  }
+  function enterPortal(po) {
+    const w = lv.spec.world;
+    if (po.kind === 'gate') {                                              // gerbang ke wilayah berikutnya
+      if (!save.boss[w]) { toast('Gerbang terkunci: kalahkan ' + BOSS_DEFS[WORLDS[w].boss].name); SFX.no(); return; }
+      if (w >= WORLDS.length - 1) { toast('Selamat! Semua wilayah telah ditaklukkan'); SFX.win(); return; }
+      toast('Memasuki ' + WORLDS[w + 1].name); SFX.win();
+      enterHub(w + 1, 3);
+      return;
+    }
+    if (po.level > save.unlocked) { toast('Terkunci: selesaikan level sebelumnya'); SFX.no(); return; }
+    save.lastPortal = po.level; persist();
+    startLevel(po.level, 0);
+  }
+  function playExplore() {                                                 // tombol Play: lanjut menjelajah
+    const w = Math.min(save.lastWorld, Math.floor(save.unlocked / LEVELS_PER_WORLD));
+    enterHub(w, Math.floor(save.lastPortal / LEVELS_PER_WORLD) === w ? hubSpawn(w, save.lastPortal) : 3);
+  }
+
   function startLevel(i, base) {
-    curLevel = i;
+    curLevel = i; curWorld = Math.floor(i / LEVELS_PER_WORLD);
     prepareLevel(i);
     score = base; baseScore = base; coinsGot = 0;
     resetPlayer();
@@ -1184,11 +2064,11 @@
     if (save.items.perisai > 0) { save.items.perisai--; p.shield = true; }
     persist();
     lives = maxLives;
-    clearFx();
+    clearFx(); clearShots(); shake = 0; setBossBar(false);
     camLook = 0;
-    camX = clamp(p.x - W * 0.4, 0, lv.cols * T - W);
+    camX = clamp(p.x - W * 0.4, 0, maxCam());
     releaseAll();
-    el.hudLevel.textContent = 'Level ' + (i + 1) + ' · ' + LEVELS[i].name;
+    el.hudLevel.textContent = 'Lv ' + (i + 1) + ' · ' + LEVELS[i].name;
     setHud();
     setState('play');
     showScreen(null);
@@ -1216,6 +2096,7 @@
     releaseAll();
     musicStop();
     SFX.lose();
+    setBossBar(false); clearShots();
     const gain = Math.floor(coinsGot / 2);                                  // gagal: separuh koin jadi Gold
     save.gold = Math.min(save.gold + gain, 999999);
     persist();
@@ -1229,21 +2110,53 @@
     setState('win');
     releaseAll();
     musicStop();
+    setBossBar(false); clearShots();
     score += 200 + lives * 100;
+    const spec = lv.spec, isBoss = !!spec.boss, w = spec.world;
     const last = curLevel >= LEVELS.length - 1;
-    const first = save.best[curLevel] === 0;                                // pertama kali menyelesaikan?
-    const gGain = coinsGot + 20 + 10 * curLevel, dGain = first ? 1 : 0;     // semua koin + hadiah level
+    const ratio = lv.coinsTotal ? coinsGot / lv.coinsTotal : 1;
+    let stars = 1;                                                           // bintang: selesai / koin banyak / sempurna
+    if (isBoss) { if (lives >= maxLives - 1) stars = 2; if (lives === maxLives) stars = 3; }
+    else { if (ratio >= 0.6) stars = 2; if (ratio >= 0.85 && lives === maxLives) stars = 3; }
+    const oldStars = save.stars[curLevel];
+    let gGain = coinsGot + 20 + 10 * curLevel, dGain = 0;                   // semua koin + hadiah level
+    if (oldStars === 0) dGain += 1;                                          // hadiah pertama kali menyelesaikan
+    if (stars === 3 && oldStars < 3) dGain += 1;                             // hadiah pertama kali 3 bintang
+    const lines = [];
+    if (isBoss) {
+      if (!save.boss[w]) {                                                   // hadiah boss: SEKALI saja
+        const R = BOSS_REWARDS[w], its = [];
+        save.boss[w] = true;
+        gGain += R.gold; dGain += R.diamond;
+        if (save.owned.skin.indexOf(R.skin) < 0) save.owned.skin.push(R.skin);
+        Object.keys(R.items).forEach(k => {
+          save.items[k] = Math.min(99, save.items[k] + R.items[k]);
+          its.push(R.items[k] + ' ' + (k === 'nyawa' ? 'Nyawa Cadangan' : 'Perisai'));
+        });
+        lines.push('Hadiah Boss: Gold +' + R.gold + ' · Diamond +' + R.diamond + ' · Skin ' + findItem('skin', R.skin).name + ' · ' + its.join(', '));
+      } else lines.push('Hadiah boss sudah pernah diklaim');
+    }
     save.gold = Math.min(save.gold + gGain, 999999);
     save.diamond = Math.min(save.diamond + dGain, 99999);
     if (score > save.best[curLevel]) save.best[curLevel] = score;
-    if (!last && save.unlocked < curLevel + 1) save.unlocked = curLevel + 1;
+    if (stars > oldStars) save.stars[curLevel] = stars;
+    let opened = '';
+    if (!last && save.unlocked < curLevel + 1) {
+      save.unlocked = curLevel + 1;
+      if (curLevel % LEVELS_PER_WORLD === LEVELS_PER_WORLD - 1) opened = 'Dunia terbuka: ' + WORLDS[w + 1].name + '!';
+    }
+    save.worlds = Math.floor(save.unlocked / LEVELS_PER_WORLD) + 1;
     persist();
-    el.winReward.textContent = 'Hadiah: Gold +' + gGain + (dGain ? ' · Diamond +1 (pertama kali)' : '');
+    lines.unshift('Gold +' + gGain + (dGain ? ' · Diamond +' + dGain : ''));
+    if (opened) lines.push(opened);
+    el.winReward.textContent = lines.join('\n');
+    el.winStars.textContent = starStr(stars);
+    el.winTitle.textContent = last ? 'Kamu Menamatkan Game!' : (isBoss ? 'Boss Dikalahkan!' : 'Level Selesai!');
+    el.winStats.textContent = 'Skor: ' + score + ' · Koin: ' + coinsGot + '/' + lv.coinsTotal + ' · Nyawa: ' + lives;
+    el.btnNext.textContent = (curLevel % LEVELS_PER_WORLD === LEVELS_PER_WORLD - 1) ? 'Dunia Berikutnya' : 'Level Berikutnya';
+    el.btnNext.classList.toggle('hidden', last);
     setHud();
     SFX.win();
-    el.winTitle.textContent = last ? 'Kamu Menamatkan Game!' : 'Level Selesai!';
-    el.winStats.textContent = 'Skor: ' + score + ' · Koin: ' + coinsGot + '/' + lv.coinsTotal + ' · Nyawa: ' + lives;
-    el.btnNext.classList.toggle('hidden', last);
     showScreen('win');
   }
 
@@ -1281,14 +2194,19 @@
   }
 
   const ACTIONS = {
-    play: goLevels,
+    play: playExplore,
+    worlds: goWorlds,
+    hub: () => enterHub(curWorld, hubSpawn(curWorld, curLevel)),
+    hubw: () => enterHub(curWorld, 3),
+    world: b => goLevelList(+b.dataset.world),
+    levels: () => goLevelList(curWorld),
     cont: () => startLevel(clamp(save.unlocked, 0, LEVELS.length - 1), 0),
     home: () => showScreen('menu'),
     shop: goShop,
     character: goCharacter,
     tab: b => { shopTab = b.dataset.tab; renderShop(); },
     cyc: b => cycleEquip(b.dataset.cat, +b.dataset.dir),
-    level: b => startLevel(+b.dataset.level, 0),
+    level: b => { const i = +b.dataset.level; if (!(i >= 0 && i <= save.unlocked)) { toast('Level masih terkunci'); SFX.no(); return; } startLevel(i, 0); },
     settings: () => goSettings('menu'),
     pausesettings: () => goSettings('pause'),
     back: () => showScreen(settingsFrom === 'pause' ? 'pause' : 'menu'),
@@ -1296,7 +2214,7 @@
     menu: goMenu,
     pause: pauseGame,
     resume: resumeGame,
-    restart: () => startLevel(curLevel, baseScore),
+    restart: () => (lv.hub ? enterHub(curWorld, 3) : startLevel(curLevel, baseScore)),
     next: () => startLevel(curLevel + 1, score),
     mute: toggleMute,
     full: fullscreen,
@@ -1367,7 +2285,8 @@
       get coinsGot() { return coinsGot; }, startLevel: startLevel, update: update, animKey: animKey, T: T,
       save: save, CATALOG: CATALOG, buyItem: buyItem, equipItem: equipItem, cycleEquip: cycleEquip, sanitizeSave: sanitizeSave,
       loadSave: loadSave, defaultSave: defaultSave, renderShop: renderShop, shopAction: shopAction, setTab: t => { shopTab = t; renderShop(); },
-      get shopHTML() { return el.shopList.innerHTML; }, get curLevel() { return curLevel; }, get trailActive() { return parts.filter(q => q.a && q.g === 0).length; }, get maxLives() { return maxLives; }, get pet() { return pet; }, persist: persist
+      get shopHTML() { return el.shopList.innerHTML; }, LEVELS: LEVELS, WORLDS: WORLDS, BOSS_REWARDS: BOSS_REWARDS,
+      get boss() { return lv.boss; }, HUBS: HUBS, enterHub: enterHub, enterPortal: enterPortal, hubFrame: hubFrame, hubCoinCount: hubCoinCount, HUB_CHEST: HUB_CHEST, get shots() { return shots; }, goWorlds: goWorlds, goLevelList: goLevelList, winLevel: winLevel, get curWorld() { return curWorld; }, get curLevel() { return curLevel; }, get trailActive() { return parts.filter(q => q.a && q.g === 0).length; }, get maxLives() { return maxLives; }, get pet() { return pet; }, persist: persist
     };
   }
 })();
