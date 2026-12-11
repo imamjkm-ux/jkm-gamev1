@@ -1,17 +1,28 @@
+
 {
-  "background_color": "#10141f",
-  "dir": "ltr",
-  "display": "standalone",
+  "id": "/jkm-gamev1/",
   "name": "JKM Adventure",
-  "orientation": "landscape",
-  "scope": "/jkm-gamev1/",
   "short_name": "JKM Adventure",
+  "description": "Game petualangan sandbox dari JKM.",
   "start_url": "/jkm-gamev1/",
-  "theme_color": "#14122e",
-  "id": "jkm-adventure",
-  "description": "Game petualangan sandbox dari JKM. Jelajahi dunia, kumpulkan koin, selesaikan tantangan, dan kalahkan boss!",
+  "scope": "/jkm-gamev1/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#10141F",
+  "theme_color": "#14122E",
   "lang": "id",
-  "categories": [
-    "games"
+  "icons": [
+    {
+      "src": "./lounchericon-196x196.png",
+      "sizes": "196x196",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./lounchericon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
